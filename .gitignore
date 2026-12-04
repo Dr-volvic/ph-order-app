@@ -1,0 +1,14 @@
+# Environment & secrets
+.env
+local.env
+.env.*
+!.env.example
+
+# clasp local config (contains scriptId)
+.clasp.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+node_modules/

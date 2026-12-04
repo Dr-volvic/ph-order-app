@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PH Order App - Stage 1 Prototype</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --primary: #2563eb;
+      --ok: #15803d;
+      --err: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 6px;
+    }
+    .sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 16px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 12px 0 4px;
+    }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    button {
+      flex: 1;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e5e7eb; color: var(--text); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .result {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .ok { border-color: var(--ok); color: var(--ok); }
+    .err { border-color: var(--err); color: var(--err); }
+    .timings {
+      margin-top: 14px;
+      font-size: 13px;
+    }
+    .timings ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>PH Order App (Stage 1 Prototype)</h1>
+    <p class="sub">CORS (text/plain POST) &amp; response time check</p>
+
+    <label for="gasUrl">GAS Web App URL (saved in this browser only)</label>
+    <input id="gasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+
+    <label for="employeeId">Employee ID (4 digits)</label>
+    <input id="employeeId" type="text" inputmode="numeric" maxlength="10" placeholder="e.g. 0001" />
+
+    <label for="pin">PIN (4-6 digits)</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="10" placeholder="Enter PIN" />
+
+    <div class="row">
+      <button id="btnPing" class="btn-secondary" type="button">Ping</button>
+      <button id="btnLogin" class="btn-primary" type="button">Login Test</button>
+    </div>
+
+    <div id="result" class="result">Ready.</div>
+
+    <div class="timings">
+      <strong>Response Time Log (ms):</strong>
+      <ul id="timingList"></ul>
+    </div>
+  </div>
+
+  <script src="./api.js"></script>
+  <script>
+    (function () {
+      var STORAGE_KEY = 'ph_order_gas_url';
+      var gasUrlEl = document.getElementById('gasUrl');
+      var empEl = document.getElementById('employeeId');
+      var pinEl = document.getElementById('pin');
+      var btnPing = document.getElementById('btnPing');
+      var btnLogin = document.getElementById('btnLogin');
+      var resultEl = document.getElementById('result');
+      var timingListEl = document.getElementById('timingList');
+      var callCount = 0;
+
+      gasUrlEl.value = localStorage.getItem(STORAGE_KEY) || '';
+      gasUrlEl.addEventListener('change', function () {
+        localStorage.setItem(STORAGE_KEY, gasUrlEl.value.trim());
+      });
+
+      function setBusy(busy) {
+        btnPing.disabled = busy;
+        btnLogin.disabled = busy;
+      }
+
+      function renderResult(action, res) {
+        callCount += 1;
+        var label = callCount === 1 ? '1st (Cold)' : '#' + callCount + ' (Warm)';
+        var serverMs = res.data && typeof res.data.serverTimeMs === 'number'
+          ? ' | server: ' + res.data.serverTimeMs + ' ms'
+          : '';
+
+        var li = document.createElement('li');
+        li.textContent = label + ' [' + action + '] -> ' + res.elapsedMs + ' ms' + serverMs + (res.ok ? ' (OK)' : ' (ERR)');
+        timingListEl.appendChild(li);
+
+        resultEl.className = 'result ' + (res.ok ? 'ok' : 'err');
+        resultEl.textContent = JSON.stringify(res, null, 2);
+      }
+
+      btnPing.addEventListener('click', async function () {
+        localStorage.setItem(STORAGE_KEY, gasUrlEl.value.trim());
+        setBusy(true);
+        resultEl.className = 'result';
+        resultEl.textContent = 'Sending ping...';
+        var res = await window.OrderApi.ping(gasUrlEl.value);
+        renderResult('ping', res);
+        setBusy(false);
+      });
+
+      btnLogin.addEventListener('click', async function () {
+        localStorage.setItem(STORAGE_KEY, gasUrlEl.value.trim());
+        setBusy(true);
+        resultEl.className = 'result';
+        resultEl.textContent = 'Checking Employee ID & PIN...';
+        var res = await window.OrderApi.login(gasUrlEl.value, empEl.value, pinEl.value);
+        renderResult('login', res);
+        setBusy(false);
+      });
+    })();
+  </script>
+</body>
+</html>
