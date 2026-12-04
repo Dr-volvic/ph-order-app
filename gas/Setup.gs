@@ -141,11 +141,33 @@ function fillUsersFromMaster() {
   var vals = range.getDisplayValues();
   var updated = 0;
 
+  // Duplicate check on column A (normalized employee ID)
+  var counts = {};
+  vals.forEach(function (r) {
+    var k = normEmp_(r[0]);
+    if (k) counts[k] = (counts[k] || 0) + 1;
+  });
+
+  var empColRange = appSh.getRange(2, 1, lastRow - 1, 1);
+  var bgs = [];
+  var notes = [];
+  var dupCount = 0;
+
   for (var i = 0; i < vals.length; i++) {
     var row = vals[i];
     var rawEmp = String(row[0] || '').trim();
-    if (!rawEmp) continue;
     var norm = normEmp_(rawEmp);
+
+    if (norm && counts[norm] > 1) {
+      bgs.push(['#fee2e2']);
+      notes.push(['Duplicate Employee ID']);
+      dupCount += 1;
+    } else {
+      bgs.push([null]);
+      notes.push(['']);
+    }
+
+    if (!rawEmp) continue;
     var changed = false;
 
     if (!String(row[1] || '').trim() && empMap[norm]) {
@@ -171,11 +193,14 @@ function fillUsersFromMaster() {
     if (changed) updated += 1;
   }
 
+  empColRange.setBackgrounds(bgs);
+  empColRange.setNotes(notes);
+
   if (updated > 0) {
     range.setValues(vals);
   }
-  Logger.log('Updated user rows: ' + updated);
-  return { updated: updated };
+  Logger.log('Updated user rows: ' + updated + ', duplicates: ' + dupCount);
+  return { updated: updated, duplicates: dupCount };
 }
 
 /**
