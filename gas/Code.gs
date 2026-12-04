@@ -143,7 +143,7 @@ function authenticateUser_(emp, pin) {
   }
 
   // If app user has a dedicated PIN hash in 利用者 sheet, verify against it
-  if (appUser && appUser.pinHash) {
+  if (appUser && appUser.pinHash && appUser.pinHash !== '共通PIN連携') {
     if (hashPin_(emp, pin) !== appUser.pinHash && appUser.pinHash !== pin) {
       return { ok: false, error: 'Invalid Employee ID or PIN.' };
     }

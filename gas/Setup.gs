@@ -117,3 +117,121 @@ function seedInitialContainers() {
   Logger.log('Seeded containers: ' + toAdd.length);
   return { added: toAdd.length };
 }
+
+/**
+ * Fill 名前 / 拠点 / 役割 / PIN（ハッシュ）='共通PIN連携' / 有効 in 利用者 sheet
+ * from 社員名簿 + MASTER_OF_SCHEDULE (暗証番号) for rows that have 社員番号.
+ * Never copies plain PINs; leaves PIN認証 linked to MASTER_OF_SCHEDULE.
+ */
+function fillUsersFromMaster() {
+  var props = PropertiesService.getScriptProperties();
+  var appId = props.getProperty('APP_SHEET_ID');
+  var empIdSheet = props.getProperty('EMPLOYEE_SHEET_ID');
+  var pinIdSheet = props.getProperty('PIN_SHEET_ID');
+  if (!appId) throw new Error('APP_SHEET_ID is not set.');
+
+  var appSh = SpreadsheetApp.openById(appId).getSheetByName('利用者');
+  var lastRow = appSh.getLastRow();
+  if (lastRow < 2) return { updated: 0 };
+
+  var empMap = buildEmpNameMap_(empIdSheet);
+  var pinMap = buildMasterPinExistsMap_(pinIdSheet);
+
+  var range = appSh.getRange(2, 1, lastRow - 1, 6);
+  var vals = range.getDisplayValues();
+  var updated = 0;
+
+  for (var i = 0; i < vals.length; i++) {
+    var row = vals[i];
+    var rawEmp = String(row[0] || '').trim();
+    if (!rawEmp) continue;
+    var norm = normEmp_(rawEmp);
+    var changed = false;
+
+    if (!String(row[1] || '').trim() && empMap[norm]) {
+      row[1] = empMap[norm];
+      changed = true;
+    }
+    if (!String(row[2] || '').trim() && (empMap[norm] || pinMap[norm])) {
+      row[2] = 'JP';
+      changed = true;
+    }
+    if (!String(row[3] || '').trim()) {
+      row[3] = 'JP_INPUT';
+      changed = true;
+    }
+    if (!String(row[4] || '').trim() && pinMap[norm]) {
+      row[4] = '共通PIN連携';
+      changed = true;
+    }
+    if (!String(row[5] || '').trim()) {
+      row[5] = 'TRUE';
+      changed = true;
+    }
+    if (changed) updated += 1;
+  }
+
+  if (updated > 0) {
+    range.setValues(vals);
+  }
+  Logger.log('Updated user rows: ' + updated);
+  return { updated: updated };
+}
+
+/**
+ * Installable onEdit trigger handler for フィリピン発注管理アプリ_DB.
+ * Run installUserSheetEditTrigger() once from the GAS editor to enable auto-fill on edit.
+ */
+function onUserSheetEdit(e) {
+  if (!e || !e.range) return;
+  var sh = e.range.getSheet();
+  if (sh.getName() !== '利用者') return;
+  if (e.range.getColumn() !== 1 || e.range.getRow() < 2) return;
+  fillUsersFromMaster();
+}
+
+function installUserSheetEditTrigger() {
+  var appId = PropertiesService.getScriptProperties().getProperty('APP_SHEET_ID');
+  if (!appId) throw new Error('APP_SHEET_ID is not set.');
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'onUserSheetEdit') {
+      return { alreadyInstalled: true };
+    }
+  }
+  ScriptApp.newTrigger('onUserSheetEdit')
+    .forSpreadsheet(appId)
+    .onEdit()
+    .create();
+  return { installed: true };
+}
+
+function buildEmpNameMap_(empSheetId) {
+  var map = {};
+  if (!empSheetId) return map;
+  var sh = SpreadsheetApp.openById(empSheetId).getSheetByName('社員名簿');
+  if (!sh || sh.getLastRow() < 2) return map;
+  var vals = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getDisplayValues();
+  for (var i = 0; i < vals.length; i++) {
+    if (String(vals[i][0]).toUpperCase() === 'TRUE') {
+      var k = normEmp_(vals[i][1]);
+      if (k) map[k] = String(vals[i][2] || '').trim();
+    }
+  }
+  return map;
+}
+
+function buildMasterPinExistsMap_(pinSheetId) {
+  var map = {};
+  if (!pinSheetId) return map;
+  var sh = SpreadsheetApp.openById(pinSheetId).getSheetByName('暗証番号');
+  if (!sh || sh.getLastRow() < 2) return map;
+  var vals = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues();
+  for (var i = 0; i < vals.length; i++) {
+    var k = normEmp_(vals[i][0]);
+    if (k && String(vals[i][1] || '').trim()) {
+      map[k] = true;
+    }
+  }
+  return map;
+}
