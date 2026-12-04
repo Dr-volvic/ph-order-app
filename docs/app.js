@@ -17,7 +17,7 @@
     containerItems: [],
     cart: [],
     pendingQueue: [],
-    activeTab: 'container',
+    activeTab: '',
     // Order entry filters
     ordMaterial: 'ALL',
     ordBrand: '',
@@ -123,7 +123,7 @@
 
     el('userBadge').textContent = state.user.name + ' (' + state.user.role + ')';
     el('tabOrderBtn').style.display = canOrderEntry() ? 'inline-block' : 'none';
-    switchTab(canOrderEntry() ? state.activeTab : 'container');
+    switchTab(state.activeTab || (canOrderEntry() ? 'order' : 'container'));
 
     renderAll();
     setSyncStatus('Synced (' + res.elapsedMs + 'ms)', 'ok');

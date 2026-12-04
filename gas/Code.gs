@@ -507,7 +507,7 @@ function issueToken_(user) {
     role: user.role,
     exp: Date.now() + TOKEN_TTL_MS
   };
-  var body = Utilities.base64EncodeWebSafe(JSON.stringify(payloadObj));
+  var body = Utilities.base64EncodeWebSafe(JSON.stringify(payloadObj), Utilities.Charset.UTF_8);
   var sigBytes = Utilities.computeHmacSha256Signature(body, getTokenSecret_());
   var sig = Utilities.base64EncodeWebSafe(sigBytes);
   return body + '.' + sig;
@@ -524,7 +524,7 @@ function verifyToken_(token) {
   );
   if (sig !== expectedSig) return null;
   try {
-    var json = Utilities.newBlob(Utilities.base64DecodeWebSafe(body)).getDataAsString();
+    var json = Utilities.newBlob(Utilities.base64DecodeWebSafe(body)).getDataAsString('UTF-8');
     var obj = JSON.parse(json);
     if (!obj || !obj.exp || Date.now() > obj.exp) return null;
     return obj;
