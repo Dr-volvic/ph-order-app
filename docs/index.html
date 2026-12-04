@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PH Order App - Stage 1 Prototype</title>
+  <title>PH Container Order App</title>
   <style>
     :root {
-      --bg: #f6f7f9;
+      --bg: #f3f4f6;
       --card: #ffffff;
-      --text: #1f2937;
+      --text: #111827;
       --muted: #6b7280;
       --border: #d1d5db;
       --primary: #2563eb;
@@ -18,165 +18,245 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 16px;
+      padding: 12px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+      font-size: 14px;
     }
-    .container {
-      max-width: 480px;
-      margin: 0 auto;
+    .wrap { max-width: 900px; margin: 0 auto; }
+    .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
     }
-    h1 {
-      font-size: 18px;
-      margin: 0 0 6px;
-    }
-    .sub {
-      font-size: 13px;
-      color: var(--muted);
-      margin: 0 0 16px;
-    }
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      margin: 12px 0 4px;
-    }
-    input {
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    h2 { font-size: 15px; margin: 0 0 8px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 4px; color: var(--muted); }
+    input, select {
       width: 100%;
-      padding: 10px 12px;
-      font-size: 16px;
+      padding: 10px;
+      font-size: 15px;
       border: 1px solid var(--border);
       border-radius: 8px;
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-      margin-top: 14px;
+      background: #fff;
     }
     button {
-      flex: 1;
-      padding: 12px;
-      font-size: 15px;
+      padding: 10px 14px;
+      font-size: 14px;
       font-weight: 600;
-      border: none;
+      border: 1px solid var(--border);
       border-radius: 8px;
+      background: #fff;
       cursor: pointer;
     }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-secondary { background: #e5e7eb; color: var(--text); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .result {
-      margin-top: 16px;
-      padding: 12px;
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-mini { padding: 4px 8px; font-size: 12px; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sync-pill {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e5e7eb;
+    }
+    .sync-pill.ok { background: #dcfce7; color: var(--ok); }
+    .sync-pill.err { background: #fee2e2; color: var(--err); }
+    .sync-pill.busy { background: #dbeafe; color: var(--primary); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { flex: 1; background: #e5e7eb; border: none; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+    .chip { padding: 6px 12px; border-radius: 999px; font-size: 13px; background: #f3f4f6; }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    @media (max-width: 600px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    .part-row, .cart-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .part-title { font-weight: 600; }
+    .part-sub { font-size: 12px; color: var(--muted); }
+    .sku-tag { font-size: 11px; color: var(--muted); }
+    .qty-input { width: 76px; text-align: right; }
+    .muted { color: var(--muted); font-size: 13px; padding: 6px 0; }
+    .err-text { color: var(--err); font-size: 13px; margin-top: 8px; }
+    .pending-banner {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
       border-radius: 8px;
-      background: #f9fafb;
-      border: 1px solid var(--border);
-      font-size: 13px;
-      white-space: pre-wrap;
-      word-break: break-word;
+      padding: 8px 12px;
+      margin-bottom: 10px;
     }
-    .ok { border-color: var(--ok); color: var(--ok); }
-    .err { border-color: var(--err); color: var(--err); }
-    .timings {
-      margin-top: 14px;
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+    th { background: #f9fafb; font-size: 12px; color: var(--muted); }
+    td.num, th.num { text-align: right; }
+    .neg { color: var(--err); font-weight: 700; }
+    .pos { color: var(--ok); font-weight: 700; }
+    .totals-bar {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 8px 0;
       font-size: 13px;
-    }
-    .timings ul {
-      margin: 6px 0 0;
-      padding-left: 18px;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>PH Order App (Stage 1 Prototype)</h1>
-    <p class="sub">CORS (text/plain POST) &amp; response time check</p>
+  <div class="wrap">
+    <!-- Login View -->
+    <div id="loginView" class="card" style="max-width:420px;margin:24px auto;">
+      <h1>PH Container Order App</h1>
+      <label for="empIdInput">Employee ID (4 digits)</label>
+      <input id="empIdInput" type="text" inputmode="numeric" maxlength="10" placeholder="e.g. 0001" />
 
-    <label for="gasUrl">GAS Web App URL (saved in this browser only)</label>
-    <input id="gasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+      <label for="pinInput">PIN</label>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="10" placeholder="Enter PIN" />
 
-    <label for="employeeId">Employee ID (4 digits)</label>
-    <input id="employeeId" type="text" inputmode="numeric" maxlength="10" placeholder="e.g. 0001" />
+      <details style="margin-top:10px;">
+        <summary style="font-size:12px;color:#6b7280;cursor:pointer;">Connection Settings (GAS URL)</summary>
+        <label for="gasUrlInput">GAS Web App URL</label>
+        <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </details>
 
-    <label for="pin">PIN (4-6 digits)</label>
-    <input id="pin" type="password" inputmode="numeric" maxlength="10" placeholder="Enter PIN" />
-
-    <div class="row">
-      <button id="btnPing" class="btn-secondary" type="button">Ping</button>
-      <button id="btnLogin" class="btn-primary" type="button">Login Test</button>
+      <button id="btnLogin" class="btn-primary" type="button" style="width:100%;margin-top:14px;">Login</button>
+      <div id="loginError" class="err-text"></div>
     </div>
 
-    <div id="result" class="result">Ready.</div>
+    <!-- Main App View -->
+    <div id="appView" style="display:none;">
+      <div class="topbar">
+        <div>
+          <strong style="font-size:16px;">PH Container Orders</strong>
+          <div id="userBadge" class="muted" style="padding:0;"></div>
+        </div>
+        <div class="topbar-right">
+          <span id="syncPill" class="sync-pill">Ready</span>
+          <button id="btnRefresh" class="btn-mini" type="button">Refresh</button>
+          <button id="btnLogout" class="btn-mini" type="button">Logout</button>
+        </div>
+      </div>
 
-    <div class="timings">
-      <strong>Response Time Log (ms):</strong>
-      <ul id="timingList"></ul>
+      <div id="pendingBanner" class="pending-banner">
+        <span id="pendingText"></span>
+        <button id="btnRetryPending" class="btn-mini btn-primary" type="button">Retry Send</button>
+      </div>
+
+      <div class="tabs">
+        <button id="tabOrderBtn" class="tab-btn" type="button">Order Entry</button>
+        <button id="tabContainerBtn" class="tab-btn active" type="button">By Container</button>
+      </div>
+
+      <!-- Order Entry Panel -->
+      <div id="orderEntryPanel" style="display:none;">
+        <div class="card">
+          <h2>1. Select Parts</h2>
+          <div id="ordMaterials" class="chips"></div>
+          <div class="grid-2">
+            <div>
+              <label for="ordBrandSelect">BRAND NAME</label>
+              <select id="ordBrandSelect"></select>
+            </div>
+            <div>
+              <label for="ordModelSelect">MODEL</label>
+              <select id="ordModelSelect"></select>
+            </div>
+          </div>
+          <label for="ordPartQuery">Filter Parts / SKU</label>
+          <input id="ordPartQuery" type="text" placeholder="Search parts name or SKU..." />
+          <div id="ordPartsList" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>2. Target Container &amp; Cart</h2>
+          <div class="grid-2" style="align-items:end;">
+            <div>
+              <label for="ordContainerSelect">Container No. (Open only)</label>
+              <select id="ordContainerSelect"></select>
+            </div>
+            <button id="btnAddToCart" class="btn-primary" type="button">Add to Cart</button>
+          </div>
+          <div id="cartList" style="margin-top:10px;"></div>
+          <button id="btnSubmitOrders" class="btn-primary" type="button" style="width:100%;margin-top:10px;" disabled>Submit Orders</button>
+        </div>
+      </div>
+
+      <!-- By Container Panel -->
+      <div id="byContainerPanel">
+        <div class="card">
+          <div class="grid-2">
+            <div>
+              <label for="bcContainerSelect">Container No.</label>
+              <select id="bcContainerSelect"></select>
+            </div>
+            <div style="display:flex;align-items:end;">
+              <div id="bcMeta" class="muted"></div>
+            </div>
+          </div>
+
+          <div id="bcMaterials" class="chips"></div>
+
+          <div class="grid-3">
+            <input id="bcBrandQuery" type="text" placeholder="Filter Brand..." />
+            <input id="bcModelQuery" type="text" placeholder="Filter Model..." />
+            <input id="bcPartQuery" type="text" placeholder="Filter Parts / SKU..." />
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <select id="bcSortKey" style="flex:1;">
+              <option value="brand">Sort: BRAND NAME</option>
+              <option value="model">Sort: MODEL</option>
+              <option value="parts">Sort: PARTS NAME</option>
+              <option value="orderQty">Sort: ORDER Qty.</option>
+            </select>
+            <button id="bcSortDirBtn" type="button">Asc ▲</button>
+          </div>
+
+          <div id="bcTotals" class="totals-bar"></div>
+
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>BRAND NAME</th>
+                  <th>MODEL</th>
+                  <th>PARTS NAME</th>
+                  <th class="num">ORDER Qty.</th>
+                  <th class="num">ACTUAL Qty.</th>
+                  <th class="num">Diff</th>
+                </tr>
+              </thead>
+              <tbody id="bcTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
   <script src="./api.js"></script>
-  <script>
-    (function () {
-      var STORAGE_KEY = 'ph_order_gas_url';
-      var gasUrlEl = document.getElementById('gasUrl');
-      var empEl = document.getElementById('employeeId');
-      var pinEl = document.getElementById('pin');
-      var btnPing = document.getElementById('btnPing');
-      var btnLogin = document.getElementById('btnLogin');
-      var resultEl = document.getElementById('result');
-      var timingListEl = document.getElementById('timingList');
-      var callCount = 0;
-
-      gasUrlEl.value = localStorage.getItem(STORAGE_KEY) || '';
-      gasUrlEl.addEventListener('change', function () {
-        localStorage.setItem(STORAGE_KEY, gasUrlEl.value.trim());
-      });
-
-      function setBusy(busy) {
-        btnPing.disabled = busy;
-        btnLogin.disabled = busy;
-      }
-
-      function renderResult(action, res) {
-        callCount += 1;
-        var label = callCount === 1 ? '1st (Cold)' : '#' + callCount + ' (Warm)';
-        var serverMs = res.data && typeof res.data.serverTimeMs === 'number'
-          ? ' | server: ' + res.data.serverTimeMs + ' ms'
-          : '';
-
-        var li = document.createElement('li');
-        li.textContent = label + ' [' + action + '] -> ' + res.elapsedMs + ' ms' + serverMs + (res.ok ? ' (OK)' : ' (ERR)');
-        timingListEl.appendChild(li);
-
-        resultEl.className = 'result ' + (res.ok ? 'ok' : 'err');
-        resultEl.textContent = JSON.stringify(res, null, 2);
-      }
-
-      btnPing.addEventListener('click', async function () {
-        localStorage.setItem(STORAGE_KEY, gasUrlEl.value.trim());
-        setBusy(true);
-        resultEl.className = 'result';
-        resultEl.textContent = 'Sending ping...';
-        var res = await window.OrderApi.ping(gasUrlEl.value);
-        renderResult('ping', res);
-        setBusy(false);
-      });
-
-      btnLogin.addEventListener('click', async function () {
-        localStorage.setItem(STORAGE_KEY, gasUrlEl.value.trim());
-        setBusy(true);
-        resultEl.className = 'result';
-        resultEl.textContent = 'Checking Employee ID & PIN...';
-        var res = await window.OrderApi.login(gasUrlEl.value, empEl.value, pinEl.value);
-        renderResult('login', res);
-        setBusy(false);
-      });
-    })();
-  </script>
+  <script src="./app.js"></script>
 </body>
 </html>

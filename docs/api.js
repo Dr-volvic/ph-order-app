@@ -1,47 +1,62 @@
 /**
- * Stage 1 API adapter for GitHub Pages -> GAS Web App.
+ * API adapter for GitHub Pages -> GAS Web App (Stage 4).
  * Uses text/plain POST without custom headers to avoid CORS preflight (OPTIONS).
- * Isolated here so Plan B (google.script.run) only needs to replace this adapter.
  */
 (function (global) {
   'use strict';
 
-  async function postToGas(gasUrl, payload) {
-    if (!gasUrl || !gasUrl.trim()) {
-      return { ok: false, error: 'GAS Web App URL is required.', elapsedMs: 0 };
+  var STORAGE_GAS_URL = 'ph_order_gas_url';
+  var STORAGE_TOKEN = 'ph_order_token';
+  var STORAGE_USER = 'ph_order_user';
+
+  function getGasUrl() {
+    return (localStorage.getItem(STORAGE_GAS_URL) || '').trim();
+  }
+
+  function setGasUrl(url) {
+    localStorage.setItem(STORAGE_GAS_URL, String(url || '').trim());
+  }
+
+  function getToken() {
+    return localStorage.getItem(STORAGE_TOKEN) || '';
+  }
+
+  function setSession(token, user) {
+    localStorage.setItem(STORAGE_TOKEN, token || '');
+    localStorage.setItem(STORAGE_USER, JSON.stringify(user || null));
+  }
+
+  function clearSession() {
+    localStorage.removeItem(STORAGE_TOKEN);
+    localStorage.removeItem(STORAGE_USER);
+  }
+
+  function getSavedUser() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_USER) || 'null');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function postToGas(payload) {
+    var gasUrl = getGasUrl();
+    if (!gasUrl) {
+      return { ok: false, error: 'GAS Web App URL is not set.' };
     }
 
     var start = performance.now();
     try {
-      var res = await fetch(gasUrl.trim(), {
+      var res = await fetch(gasUrl, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8'
-        },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload),
         redirect: 'follow'
       });
-
       var elapsedMs = Math.round(performance.now() - start);
       var text = await res.text();
-
-      try {
-        var data = JSON.parse(text);
-        return {
-          ok: Boolean(data && data.ok),
-          status: res.status,
-          data: data,
-          elapsedMs: elapsedMs
-        };
-      } catch (parseErr) {
-        return {
-          ok: false,
-          status: res.status,
-          error: 'Invalid JSON response (check GAS access setting: Anyone).',
-          rawSnippet: text.slice(0, 200),
-          elapsedMs: elapsedMs
-        };
-      }
+      var data = JSON.parse(text);
+      return Object.assign({ elapsedMs: elapsedMs }, data);
     } catch (err) {
       return {
         ok: false,
@@ -52,14 +67,36 @@
   }
 
   global.OrderApi = {
-    ping: function (gasUrl) {
-      return postToGas(gasUrl, { action: 'ping' });
+    getGasUrl: getGasUrl,
+    setGasUrl: setGasUrl,
+    getToken: getToken,
+    setSession: setSession,
+    clearSession: clearSession,
+    getSavedUser: getSavedUser,
+
+    ping: function () {
+      return postToGas({ action: 'ping' });
     },
-    login: function (gasUrl, employeeId, pin) {
-      return postToGas(gasUrl, {
+    login: function (employeeId, pin) {
+      return postToGas({
         action: 'login',
         employeeId: String(employeeId || '').trim(),
         pin: String(pin || '').trim()
+      });
+    },
+    init: function (masterVersion) {
+      return postToGas({
+        action: 'init',
+        token: getToken(),
+        masterVersion: masterVersion || ''
+      });
+    },
+    submitOrders: function (submissionId, items) {
+      return postToGas({
+        action: 'submitOrders',
+        token: getToken(),
+        submissionId: submissionId,
+        items: items
       });
     }
   };
