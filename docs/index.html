@@ -136,9 +136,9 @@
       <input id="pinInput" type="password" inputmode="numeric" maxlength="10" placeholder="Enter PIN" />
 
       <details style="margin-top:10px;">
-        <summary style="font-size:12px;color:#6b7280;cursor:pointer;">Connection Settings (GAS URL)</summary>
-        <label for="gasUrlInput">GAS Web App URL</label>
-        <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        <summary style="font-size:12px;color:#6b7280;cursor:pointer;">Advanced: Custom GAS URL (optional)</summary>
+        <label for="gasUrlInput">Custom GAS Web App URL (leave blank to use default)</label>
+        <input id="gasUrlInput" type="url" placeholder="Default server is pre-configured" />
       </details>
 
       <button id="btnLogin" class="btn-primary" type="button" style="width:100%;margin-top:14px;">Login</button>
@@ -256,7 +256,7 @@
     </div>
   </div>
 
-  <script src="./api.js"></script>
-  <script src="./app.js"></script>
+  <script src="./api.js?v=20261208"></script>
+  <script src="./app.js?v=20261208"></script>
 </body>
 </html>

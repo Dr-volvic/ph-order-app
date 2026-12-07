@@ -5,16 +5,26 @@
 (function (global) {
   'use strict';
 
+  var DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzaOaMU_dEhs_QVxRJE3gxy4naOwuyEqNVzHs9tZ1OmDOsrAbVnC9AkC5IifeT5Rm211A/exec';
   var STORAGE_GAS_URL = 'ph_order_gas_url';
   var STORAGE_TOKEN = 'ph_order_token';
   var STORAGE_USER = 'ph_order_user';
 
-  function getGasUrl() {
+  function getCustomGasUrl() {
     return (localStorage.getItem(STORAGE_GAS_URL) || '').trim();
   }
 
+  function getGasUrl() {
+    return getCustomGasUrl() || DEFAULT_GAS_URL;
+  }
+
   function setGasUrl(url) {
-    localStorage.setItem(STORAGE_GAS_URL, String(url || '').trim());
+    var trimmed = String(url || '').trim();
+    if (!trimmed || trimmed === DEFAULT_GAS_URL) {
+      localStorage.removeItem(STORAGE_GAS_URL);
+    } else {
+      localStorage.setItem(STORAGE_GAS_URL, trimmed);
+    }
   }
 
   function getToken() {
@@ -67,6 +77,7 @@
   }
 
   global.OrderApi = {
+    getCustomGasUrl: getCustomGasUrl,
     getGasUrl: getGasUrl,
     setGasUrl: setGasUrl,
     getToken: getToken,

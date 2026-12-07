@@ -505,12 +505,16 @@
   // ---------- Wire Events ----------
 
   document.addEventListener('DOMContentLoaded', function () {
-    el('gasUrlInput').value = global.OrderApi.getGasUrl();
+    el('gasUrlInput').value = global.OrderApi.getCustomGasUrl();
     state.pendingQueue = loadPendingQueue();
+
+    el('pinInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') el('btnLogin').click();
+    });
 
     el('btnLogin').addEventListener('click', async function () {
       var gasUrl = el('gasUrlInput').value.trim();
-      if (gasUrl) global.OrderApi.setGasUrl(gasUrl);
+      global.OrderApi.setGasUrl(gasUrl);
       var emp = el('empIdInput').value.trim();
       var pin = el('pinInput').value.trim();
 
