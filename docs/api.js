@@ -95,11 +95,12 @@
         pin: String(pin || '').trim()
       });
     },
-    init: function (masterVersion) {
+    init: function (masterVersion, lastSeenAt) {
       return postToGas({
         action: 'init',
         token: getToken(),
-        masterVersion: masterVersion || ''
+        masterVersion: masterVersion || '',
+        lastSeenAt: lastSeenAt || ''
       });
     },
     submitOrders: function (submissionId, items) {
@@ -109,6 +110,36 @@
         submissionId: submissionId,
         items: items
       });
+    },
+    modifyOrder: function (payload) {
+      return postToGas(Object.assign({ action: 'modifyOrder', token: getToken() }, payload));
+    },
+    submitActuals: function (payload) {
+      return postToGas(Object.assign({ action: 'submitActuals', token: getToken() }, payload));
+    },
+    submitAdjustment: function (payload) {
+      return postToGas(Object.assign({ action: 'submitAdjustment', token: getToken() }, payload));
+    },
+    approveAdjustment: function (approvalId) {
+      return postToGas({ action: 'approveAdjustment', token: getToken(), approvalId: approvalId });
+    },
+    rejectAdjustment: function (approvalId, reason) {
+      return postToGas({ action: 'rejectAdjustment', token: getToken(), approvalId: approvalId, reason: reason || '' });
+    },
+    escalateApproval: function (approvalId, reason, photoName) {
+      return postToGas({
+        action: 'escalateApproval',
+        token: getToken(),
+        approvalId: approvalId,
+        reason: reason || '',
+        photoName: photoName || ''
+      });
+    },
+    toggleShelfLock: function (targetKey, mode) {
+      return postToGas({ action: 'toggleShelfLock', token: getToken(), targetKey: targetKey, mode: mode });
+    },
+    manageContainer: function (payload) {
+      return postToGas(Object.assign({ action: 'manageContainer', token: getToken() }, payload));
     }
   };
 })(window);

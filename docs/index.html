@@ -14,6 +14,7 @@
       --primary: #2563eb;
       --ok: #15803d;
       --err: #b91c1c;
+      --warn: #b45309;
     }
     * { box-sizing: border-box; }
     body {
@@ -24,7 +25,7 @@
       color: var(--text);
       font-size: 14px;
     }
-    .wrap { max-width: 900px; margin: 0 auto; }
+    .wrap { max-width: 980px; margin: 0 auto; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -34,14 +35,16 @@
     }
     h1 { font-size: 18px; margin: 0 0 8px; }
     h2 { font-size: 15px; margin: 0 0 8px; }
+    h3 { font-size: 14px; margin: 0 0 6px; }
     label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 4px; color: var(--muted); }
-    input, select {
+    input, select, textarea {
       width: 100%;
       padding: 10px;
       font-size: 15px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: #fff;
+      font-family: inherit;
     }
     button {
       padding: 10px 14px;
@@ -53,6 +56,9 @@
       cursor: pointer;
     }
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .btn-warn { background: #d97706; color: #fff; border-color: #d97706; }
+    .btn-ok { background: #16a34a; color: #fff; border-color: #16a34a; }
     .btn-mini { padding: 4px 8px; font-size: 12px; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .topbar {
@@ -62,6 +68,32 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .user-hero {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .user-emp-big {
+      font-size: 17px;
+      font-weight: 800;
+      background: #1e293b;
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+    .site-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #dbeafe;
+      color: #1e40af;
     }
     .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .sync-pill {
@@ -73,15 +105,15 @@
     .sync-pill.ok { background: #dcfce7; color: var(--ok); }
     .sync-pill.err { background: #fee2e2; color: var(--err); }
     .sync-pill.busy { background: #dbeafe; color: var(--primary); }
-    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-    .tab-btn { flex: 1; background: #e5e7eb; border: none; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn { flex: 1; min-width: 105px; background: #e5e7eb; border: none; padding: 10px 8px; font-size: 13px; }
     .tab-btn.active { background: var(--primary); color: #fff; }
     .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
     .chip { padding: 6px 12px; border-radius: 999px; font-size: 13px; background: #f3f4f6; }
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
     .part-row, .cart-row {
@@ -96,20 +128,23 @@
     .part-sub { font-size: 12px; color: var(--muted); }
     .sku-tag { font-size: 11px; color: var(--muted); }
     .qty-input { width: 76px; text-align: right; }
-    .muted { color: var(--muted); font-size: 13px; padding: 6px 0; }
+    .muted { color: var(--muted); font-size: 13px; padding: 4px 0; }
     .err-text { color: var(--err); font-size: 13px; margin-top: 8px; }
-    .pending-banner {
+    .banner {
       display: none;
       justify-content: space-between;
       align-items: center;
-      background: #fef3c7;
-      border: 1px solid #f59e0b;
+      gap: 8px;
       border-radius: 8px;
       padding: 8px 12px;
       margin-bottom: 10px;
+      font-size: 13px;
     }
+    .pending-banner { background: #fef3c7; border: 1px solid #f59e0b; }
+    .changes-banner { background: #e0f2fe; border: 1px solid #38bdf8; }
+    .lock-banner { background: #fee2e2; border: 1px solid #ef4444; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
-    th, td { padding: 8px 6px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: middle; }
     th { background: #f9fafb; font-size: 12px; color: var(--muted); }
     td.num, th.num { text-align: right; }
     .neg { color: var(--err); font-weight: 700; }
@@ -121,6 +156,39 @@
       padding: 8px 10px;
       margin: 8px 0;
       font-size: 13px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-left: 4px;
+    }
+    .badge-inc { background: #dbeafe; color: #1d4ed8; }
+    .badge-dec { background: #fee2e2; color: #b91c1c; }
+    .badge-warn { background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; }
+    .expand-row { background: #f8fafc; }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-card {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
     }
   </style>
 </head>
@@ -148,25 +216,42 @@
     <!-- Main App View -->
     <div id="appView" style="display:none;">
       <div class="topbar">
-        <div>
-          <strong style="font-size:16px;">PH Container Orders</strong>
-          <div id="userBadge" class="muted" style="padding:0;"></div>
+        <div class="user-hero">
+          <span id="userEmpBadge" class="user-emp-big"></span>
+          <div>
+            <strong id="userNameBadge" style="font-size:15px;"></strong>
+            <span id="userSiteBadge" class="site-pill"></span>
+            <div id="userRoleBadge" class="muted" style="padding:0;font-size:11px;"></div>
+          </div>
         </div>
         <div class="topbar-right">
+          <span id="idleBadge" class="sync-pill" title="Auto-logout on inactivity">30m</span>
           <span id="syncPill" class="sync-pill">Ready</span>
           <button id="btnRefresh" class="btn-mini" type="button">Refresh</button>
           <button id="btnLogout" class="btn-mini" type="button">Logout</button>
         </div>
       </div>
 
-      <div id="pendingBanner" class="pending-banner">
+      <div id="changesBanner" class="banner changes-banner">
+        <span id="changesText"></span>
+        <button id="btnAckChanges" class="btn-mini" type="button">Mark Seen</button>
+      </div>
+
+      <div id="pendingBanner" class="banner pending-banner">
         <span id="pendingText"></span>
         <button id="btnRetryPending" class="btn-mini btn-primary" type="button">Retry Send</button>
+      </div>
+
+      <div id="lockBanner" class="banner lock-banner">
+        <span id="lockBannerText"></span>
       </div>
 
       <div class="tabs">
         <button id="tabOrderBtn" class="tab-btn" type="button">Order Entry</button>
         <button id="tabContainerBtn" class="tab-btn active" type="button">By Container</button>
+        <button id="tabItemBtn" class="tab-btn" type="button">By Item</button>
+        <button id="tabBoBtn" class="tab-btn" type="button">BO List</button>
+        <button id="tabAdjustBtn" class="tab-btn" type="button">Adjust</button>
       </div>
 
       <!-- Order Entry Panel -->
@@ -211,10 +296,49 @@
               <label for="bcContainerSelect">Container No.</label>
               <select id="bcContainerSelect"></select>
             </div>
-            <div style="display:flex;align-items:end;">
+            <div style="display:flex;align-items:end;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <div id="bcMeta" class="muted"></div>
+              <div id="bcLockControls" style="display:flex;gap:6px;"></div>
             </div>
           </div>
+
+          <!-- JP_ADMIN Container Management -->
+          <details id="containerAdminBox" style="display:none;margin-top:10px;padding:10px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;">
+            <summary style="font-weight:600;cursor:pointer;font-size:13px;">Container Admin (Status / Dates / New Container)</summary>
+            <div class="grid-3" style="margin-top:8px;">
+              <div>
+                <label for="admStatus">Status</label>
+                <select id="admStatus">
+                  <option value="受付中">受付中 (Open)</option>
+                  <option value="締め済み">締め済み (Closed)</option>
+                  <option value="出港済み">出港済み (Shipped)</option>
+                </select>
+              </div>
+              <div>
+                <label for="admCloseDate">Close Date</label>
+                <input id="admCloseDate" type="date" />
+              </div>
+              <div>
+                <label for="admShipDate">Ship Date</label>
+                <input id="admShipDate" type="date" />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:6px;align-items:end;">
+              <div>
+                <label for="admArriveDate">Arrive Date</label>
+                <input id="admArriveDate" type="date" />
+              </div>
+              <button id="btnUpdateContainer" class="btn-primary" type="button">Update Selected Container</button>
+            </div>
+            <hr style="margin:12px 0;border:none;border-top:1px solid var(--border);" />
+            <div class="grid-2" style="align-items:end;">
+              <div>
+                <label for="admNewContainerId">New Container No. (e.g. 0175)</label>
+                <input id="admNewContainerId" type="text" placeholder="e.g. 0175" />
+              </div>
+              <button id="btnCreateContainer" type="button">Register New Container</button>
+            </div>
+          </details>
 
           <div id="bcMaterials" class="chips"></div>
 
@@ -224,17 +348,23 @@
             <input id="bcPartQuery" type="text" placeholder="Filter Parts / SKU..." />
           </div>
 
-          <div style="display:flex;gap:8px;margin-top:8px;">
-            <select id="bcSortKey" style="flex:1;">
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+            <select id="bcSortKey" style="flex:1;min-width:160px;">
               <option value="brand">Sort: BRAND NAME</option>
               <option value="model">Sort: MODEL</option>
               <option value="parts">Sort: PARTS NAME</option>
               <option value="orderQty">Sort: ORDER Qty.</option>
+              <option value="diff">Sort: Diff</option>
             </select>
             <button id="bcSortDirBtn" type="button">Asc ▲</button>
+            <button id="btnToggleActualMode" class="btn-ok" type="button" style="display:none;">Input Actuals</button>
           </div>
 
           <div id="bcTotals" class="totals-bar"></div>
+          <div id="bcActualSubmitBar" style="display:none;margin:8px 0;padding:8px 10px;background:#dcfce7;border:1px solid #86efac;border-radius:8px;justify-content:space-between;align-items:center;gap:8px;">
+            <span style="font-size:13px;font-weight:600;">Actuals Input Mode (Closed Container): Enter produced qty (+ / -)</span>
+            <button id="btnSubmitActuals" class="btn-ok" type="button">Submit Actuals</button>
+          </div>
 
           <div style="overflow-x:auto;">
             <table>
@@ -246,6 +376,7 @@
                   <th class="num">ORDER Qty.</th>
                   <th class="num">ACTUAL Qty.</th>
                   <th class="num">Diff</th>
+                  <th id="bcActionTh">Action</th>
                 </tr>
               </thead>
               <tbody id="bcTableBody"></tbody>
@@ -253,10 +384,138 @@
           </div>
         </div>
       </div>
+
+      <!-- By Item Panel -->
+      <div id="byItemPanel" style="display:none;">
+        <div class="card">
+          <h2>By Item (SKU Summary &amp; Container Breakdown)</h2>
+          <div id="biMaterials" class="chips"></div>
+          <div class="grid-3">
+            <input id="biBrandQuery" type="text" placeholder="Filter Brand..." />
+            <input id="biModelQuery" type="text" placeholder="Filter Model..." />
+            <input id="biPartQuery" type="text" placeholder="Filter Parts / SKU..." />
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <select id="biSortKey" style="flex:1;">
+              <option value="boQty">Sort: BO (Shortage)</option>
+              <option value="brand">Sort: BRAND NAME</option>
+              <option value="model">Sort: MODEL</option>
+              <option value="parts">Sort: PARTS NAME</option>
+            </select>
+            <button id="biSortDirBtn" type="button">Asc ▲</button>
+          </div>
+          <div id="biTotals" class="totals-bar"></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>BRAND / MODEL / PARTS</th>
+                  <th class="num">Order</th>
+                  <th class="num">Actual</th>
+                  <th class="num">Adj</th>
+                  <th class="num">BO (Shipped)</th>
+                  <th class="num">Upcoming Req</th>
+                </tr>
+              </thead>
+              <tbody id="biTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- BO List Panel (Admins) -->
+      <div id="boListPanel" style="display:none;">
+        <div class="card">
+          <h2>BO List (Sorted by Largest Shortage)</h2>
+          <div id="boMaterials" class="chips"></div>
+          <div class="grid-2">
+            <input id="boBrandQuery" type="text" placeholder="Filter Brand..." />
+            <input id="boModelQuery" type="text" placeholder="Filter Model..." />
+          </div>
+          <div id="boTotals" class="totals-bar"></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Mat</th>
+                  <th>BRAND NAME</th>
+                  <th>MODEL</th>
+                  <th>PARTS NAME</th>
+                  <th class="num">BO Qty</th>
+                  <th class="num">Upcoming</th>
+                </tr>
+              </thead>
+              <tbody id="boTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Adjust Panel (JP_ADMIN only) -->
+      <div id="adjustPanel" style="display:none;">
+        <div class="card">
+          <h2>Inventory / BO Adjustment (JP_ADMIN Only)</h2>
+          <label for="adjSkuSearch">Search SKU / Parts</label>
+          <input id="adjSkuSearch" type="text" placeholder="Type brand, model, parts, or SKU..." />
+          <label for="adjSkuSelect">Target SKU</label>
+          <select id="adjSkuSelect"></select>
+          <div id="adjCurrentBo" class="muted"></div>
+
+          <div class="grid-2">
+            <div>
+              <label for="adjQtyInput">Adjustment Qty (+ or -, non-zero)</label>
+              <input id="adjQtyInput" type="number" step="1" placeholder="e.g. -5 or 10" />
+            </div>
+            <div>
+              <label for="adjContainerSelect">Target Container (optional)</label>
+              <select id="adjContainerSelect"></select>
+            </div>
+          </div>
+
+          <label for="adjReasonPreset">Reason Preset</label>
+          <select id="adjReasonPreset">
+            <option value="">-- Select or type below --</option>
+            <option value="棚卸しで現物確認 (Physical count)">棚卸しで現物確認 (Physical count)</option>
+            <option value="移行時の残数 (Migration balance 0171)">移行時の残数 (Migration balance 0171)</option>
+            <option value="数え間違い訂正 (Count error)">数え間違い訂正 (Count error)</option>
+          </select>
+          <label for="adjReasonInput">Reason (Required)</label>
+          <input id="adjReasonInput" type="text" placeholder="Enter reason..." />
+
+          <button id="btnSubmitAdjustment" class="btn-primary" type="button" style="width:100%;margin-top:12px;">Submit Adjustment</button>
+        </div>
+
+        <div class="card">
+          <h2>Pending Approvals &amp; Overdue Alerts</h2>
+          <div id="approvalsList"></div>
+        </div>
+
+        <div class="card">
+          <h2>Recent Corrections &amp; Alerts (Daily Audit)</h2>
+          <div id="alertsList"></div>
+        </div>
+
+        <div class="card">
+          <h2>Adjustment History</h2>
+          <div id="adjHistoryList"></div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <script src="./api.js?v=20261208"></script>
-  <script src="./app.js?v=20261208"></script>
+  <!-- Generic Modal -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong id="modalTitle" style="font-size:16px;"></strong>
+        <button id="modalCloseBtn" class="btn-mini" type="button">Close</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="./api.js?v=20261208b"></script>
+  <script src="./app.js?v=20261208b"></script>
 </body>
 </html>
