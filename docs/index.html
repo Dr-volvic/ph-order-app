@@ -242,10 +242,6 @@
         <button id="btnRetryPending" class="btn-mini btn-primary" type="button">Retry Send</button>
       </div>
 
-      <div id="lockBanner" class="banner lock-banner">
-        <span id="lockBannerText"></span>
-      </div>
-
       <div class="tabs">
         <button id="tabOrderBtn" class="tab-btn" type="button">Order Entry</button>
         <button id="tabContainerBtn" class="tab-btn active" type="button">By Container</button>
@@ -298,7 +294,7 @@
             </div>
             <div style="display:flex;align-items:end;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <div id="bcMeta" class="muted"></div>
-              <div id="bcLockControls" style="display:flex;gap:6px;"></div>
+              <button id="btnToggleActualMode" class="btn-ok" type="button" style="display:none;">Input Actuals</button>
             </div>
           </div>
 
@@ -357,7 +353,6 @@
               <option value="diff">Sort: Diff</option>
             </select>
             <button id="bcSortDirBtn" type="button">Asc ▲</button>
-            <button id="btnToggleActualMode" class="btn-ok" type="button" style="display:none;">Input Actuals</button>
           </div>
 
           <div id="bcTotals" class="totals-bar"></div>
@@ -515,7 +510,7 @@
     </div>
   </div>
 
-  <script src="./api.js?v=20261208b"></script>
-  <script src="./app.js?v=20261208b"></script>
+  <script src="./api.js?v=20261209"></script>
+  <script src="./app.js?v=20261209"></script>
 </body>
 </html>

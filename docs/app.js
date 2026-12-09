@@ -497,27 +497,20 @@
       adminBox.style.display = 'none';
     }
 
-    // Shelf Lock Controls (ID-26)
-    var lockBox = el('bcLockControls');
-    lockBox.innerHTML = '';
-    var activeLock = currentC ? state.locks.find(function (l) { return l.targetKey === currentC.id; }) : null;
-    if (isAnyAdmin() && currentC && currentC.status !== '出港済み') {
-      var lkBtn = document.createElement('button');
-      lkBtn.type = 'button';
-      lkBtn.className = 'btn-mini ' + (activeLock ? 'btn-warn' : '');
-      lkBtn.textContent = activeLock ? ('Unlock (' + activeLock.empName + ')') : 'Count Lock (60m)';
-      lkBtn.addEventListener('click', function () {
-        toggleContainerLock(currentC.id, activeLock ? 'unlock' : 'lock');
-      });
-      lockBox.appendChild(lkBtn);
-    }
-
-    // Actuals Input Mode Toggle (PH_ADMIN / JP_ADMIN on Closed container)
-    var canActual = isAnyAdmin() && currentC && currentC.status === '締め済み';
+    // Actuals Input Mode Toggle (PH_ADMIN / JP_ADMIN; enabled on Closed container)
     var actToggleBtn = el('btnToggleActualMode');
-    actToggleBtn.style.display = canActual ? 'inline-block' : 'none';
-    if (!canActual) state.actualMode = false;
-    actToggleBtn.textContent = state.actualMode ? 'Exit Actuals Mode' : 'Input Actuals';
+    if (isAnyAdmin()) {
+      var canActual = Boolean(currentC && currentC.status === '締め済み');
+      actToggleBtn.style.display = 'inline-block';
+      actToggleBtn.disabled = !canActual;
+      if (!canActual) state.actualMode = false;
+      actToggleBtn.textContent = !canActual
+        ? 'Input Actuals (Closed only)'
+        : (state.actualMode ? 'Exit Actuals Mode' : 'Input Actuals');
+    } else {
+      actToggleBtn.style.display = 'none';
+      state.actualMode = false;
+    }
     el('bcActualSubmitBar').style.display = state.actualMode ? 'flex' : 'none';
 
     renderMaterialButtons(el('bcMaterials'), state.bcMaterial, function (mat) {
@@ -779,19 +772,6 @@
     if (res.state) applyStateData(res.state);
     renderAll();
     setSyncStatus('Actuals saved (' + res.elapsedMs + 'ms)', 'ok');
-  }
-
-  async function toggleContainerLock(targetKey, mode) {
-    setSyncStatus('Updating lock...', 'busy');
-    var res = await global.OrderApi.toggleShelfLock(targetKey, mode);
-    if (!res.ok) {
-      alert(res.error || 'Lock operation failed.');
-      setSyncStatus('Failed', 'err');
-      return;
-    }
-    if (res.state) applyStateData(res.state);
-    renderAll();
-    setSyncStatus('Lock updated', 'ok');
   }
 
   async function handleContainerAdmin(mode) {
@@ -1240,16 +1220,6 @@
       el('changesText').textContent = 'Changes since your last visit: ' + state.changesSinceCount + ' update(s).';
     } else {
       chgBox.style.display = 'none';
-    }
-
-    var lkBox = el('lockBanner');
-    if (state.locks.length > 0) {
-      lkBox.style.display = 'flex';
-      el('lockBannerText').textContent = 'Active Shelf Locks: ' + state.locks.map(function (l) {
-        return l.targetKey + ' (' + l.empName + ')';
-      }).join(', ');
-    } else {
-      lkBox.style.display = 'none';
     }
   }
 

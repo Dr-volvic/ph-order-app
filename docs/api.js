@@ -135,9 +135,6 @@
         photoName: photoName || ''
       });
     },
-    toggleShelfLock: function (targetKey, mode) {
-      return postToGas({ action: 'toggleShelfLock', token: getToken(), targetKey: targetKey, mode: mode });
-    },
     manageContainer: function (payload) {
       return postToGas(Object.assign({ action: 'manageContainer', token: getToken() }, payload));
     }

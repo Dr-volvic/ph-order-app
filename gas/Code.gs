@@ -85,9 +85,6 @@ function handleAction_(payload) {
   if (action === 'approveAdjustment' || action === 'rejectAdjustment' || action === 'escalateApproval') {
     return handleApprovalAction_(action, payload, user, startMs);
   }
-  if (action === 'toggleShelfLock') {
-    return handleToggleShelfLock_(payload, user, startMs);
-  }
   if (action === 'manageContainer') {
     return handleManageContainer_(payload, user, startMs);
   }
@@ -177,13 +174,12 @@ function authenticateUser_(emp, pin) {
     };
   }
 
-  // Otherwise verify against 社員名簿 + MASTER_OF_SCHEDULE (暗証番号)
-  var empName = findEmployeeName_(emp);
-  if (!empName) {
+  // Otherwise verify against 社員名簿 (B=ID, E=PIN, G=Name/Active)
+  var empRec = findEmployeeRecord_(emp);
+  if (!empRec) {
     return { ok: false, error: 'Employee ID not found or inactive.' };
   }
-  var expectedPin = findMasterPin_(emp);
-  if (!expectedPin || expectedPin !== pin) {
+  if (!empRec.pin || empRec.pin !== pin) {
     return { ok: false, error: 'Invalid Employee ID or PIN.' };
   }
 
@@ -191,7 +187,7 @@ function authenticateUser_(emp, pin) {
     ok: true,
     user: {
       empId: empRawPad_(emp),
-      name: (appUser && appUser.name) || empName,
+      name: (appUser && appUser.name) || empRec.name,
       site: (appUser && appUser.site) || 'JP',
       role: (appUser && appUser.role) || 'JP_INPUT'
     }
@@ -221,31 +217,27 @@ function findAppUser_(emp) {
   return null;
 }
 
-function findEmployeeName_(emp) {
+function findEmployeeRecord_(emp) {
   var empSheetId = getProp_('EMPLOYEE_SHEET_ID', false);
   if (!empSheetId) return null;
   var ss = SpreadsheetApp.openById(empSheetId);
-  var sh = ss.getSheetByName('社員名簿');
-  if (!sh || sh.getLastRow() < 2) return null;
-  var vals = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getDisplayValues();
-  for (var i = 0; i < vals.length; i++) {
-    if (String(vals[i][0]).toUpperCase() === 'TRUE' && normEmp_(vals[i][1]) === emp) {
-      return String(vals[i][2] || '').trim();
-    }
+  var sh = null;
+  var sheets = ss.getSheets();
+  for (var s = 0; s < sheets.length; s++) {
+    if (sheets[s].getSheetId() === 1428384148) { sh = sheets[s]; break; }
   }
-  return null;
-}
-
-function findMasterPin_(emp) {
-  var pinSheetId = getProp_('PIN_SHEET_ID', false);
-  if (!pinSheetId) return null;
-  var ss = SpreadsheetApp.openById(pinSheetId);
-  var sh = ss.getSheetByName('暗証番号');
+  if (!sh) sh = ss.getSheetByName('社員名簿');
   if (!sh || sh.getLastRow() < 2) return null;
-  var vals = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues();
+  var vals = sh.getRange(2, 1, sh.getLastRow() - 1, 7).getDisplayValues();
   for (var i = 0; i < vals.length; i++) {
-    if (normEmp_(vals[i][0]) === emp) {
-      return String(vals[i][1] || '').trim();
+    var r = vals[i];
+    if (normEmp_(r[1]) === emp) {
+      var gName = String(r[6] || '').trim();
+      if (!gName) continue; // Retired / inactive when col G is empty; keep scanning
+      return {
+        name: gName,
+        pin: String(r[4] || '').trim()
+      };
     }
   }
   return null;
@@ -435,9 +427,9 @@ function buildAppState_(lastSeenAt) {
     return item;
   });
 
-  // 4. Approvals & Shelf Locks
+  // 4. Approvals
   var approvals = readApprovals_(userNameMap);
-  var locks = readActiveLocks_(userNameMap);
+  var locks = [];
 
   // 5. Alerts (corrections, multiple edits, post-close changes) & changesSinceCount
   var alerts = [];
@@ -744,7 +736,6 @@ function handleSubmitActuals_(payload, user, startMs) {
     var containerMap = {};
     containers.forEach(function (c) { containerMap[c.id] = c; });
 
-    var activeLocks = readActiveLocks_({});
     var currentState = buildAppState_('');
     var actualMap = {};
     currentState.containerItems.forEach(function (ci) {
@@ -768,11 +759,6 @@ function handleSubmitActuals_(payload, user, startMs) {
       if (!c) return { ok: false, error: 'Container not found: ' + cId, serverTimeMs: Date.now() - startMs };
       if (c.status !== '締め済み') {
         return { ok: false, error: 'Actuals can only be entered for closed (締め済み) containers.', serverTimeMs: Date.now() - startMs };
-      }
-
-      var lockOwner = findBlockingLock_(activeLocks, cId, sku, user.empId);
-      if (lockOwner) {
-        return { ok: false, error: 'Shelf locked by ' + lockOwner.empName + ' (' + lockOwner.targetKey + ').', serverTimeMs: Date.now() - startMs };
       }
 
       var curActual = actualMap[cId + '||' + sku] || 0;
@@ -833,12 +819,6 @@ function handleSubmitAdjustment_(payload, user, startMs) {
   }
 
   try {
-    var activeLocks = readActiveLocks_({});
-    var lockOwner = findBlockingLock_(activeLocks, cId || 'SKU:' + sku, sku, user.empId);
-    if (lockOwner) {
-      return { ok: false, error: 'Shelf locked by ' + lockOwner.empName + '.', serverTimeMs: Date.now() - startMs };
-    }
-
     var state = buildAppState_('');
     // Compute current shipped BO balance for SKU
     var shippedNet = 0;
