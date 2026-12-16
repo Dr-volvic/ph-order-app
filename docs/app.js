@@ -921,7 +921,7 @@
       var st = containerStatusMap[ci.containerId] || '';
 
       if (hasTarget) {
-        if (cNum < targetNum) {
+        if (cNum < targetNum && st === '出港済み') {
           entry.prevOrderQty += ci.orderQty;
           entry.prevActualQty += ci.actualQty;
         } else if (cNum === targetNum) {
@@ -1058,18 +1058,30 @@
       if (state.biActualMode) {
         actCell = r.curActualQty + ' + <input class="bi-act-input" type="number" inputmode="numeric" data-sku="' + esc(r.sku) + '" data-cur="' + r.curActualQty + '" placeholder="0" style="width:62px;padding:4px;" />';
       }
+      var prevBoCell = String(r.prevBo);
+      if (isAnyAdmin() && r.prevBo < 0) {
+        prevBoCell += ' <button class="btn-mini btn-warn bi-clear-bo" type="button" data-sku="' + esc(r.sku) + '" data-bo="' + r.prevBo + '">Clear BO</button>';
+      }
       tr.innerHTML =
         '<td><strong>' + esc(r.brand) + '</strong> / ' + esc(r.model) + '<br>' + esc(r.parts) + '<div class="sku-tag">' + esc(r.sku) + '</div></td>' +
-        '<td class="num ' + (r.prevBo < 0 ? 'neg' : (r.prevBo > 0 ? 'pos' : '')) + '">' + r.prevBo + '</td>' +
+        '<td class="num ' + (r.prevBo < 0 ? 'neg' : (r.prevBo > 0 ? 'pos' : '')) + '">' + prevBoCell + '</td>' +
         '<td class="num">' + r.curOrderQty + '</td>' +
         '<td class="num">' + actCell + '</td>' +
         '<td class="num ' + (r.netDiff < 0 ? 'neg' : 'pos') + '">' + r.netDiff + '</td>';
       tr.addEventListener('click', function (ev) {
-        if (ev.target && ev.target.tagName === 'INPUT') return;
+        if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'BUTTON')) return;
         state.biExpandedSku = state.biExpandedSku === r.sku ? '' : r.sku;
         renderByItem();
       });
       tbody.appendChild(tr);
+
+      var clearBtn = tr.querySelector('.bi-clear-bo');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          clearBoForSku(clearBtn.getAttribute('data-sku'), Number(clearBtn.getAttribute('data-bo')), false);
+        });
+      }
 
       if (state.biExpandedSku === r.sku) {
         var expTr = document.createElement('tr');
@@ -1122,16 +1134,80 @@
 
     rows.forEach(function (r, idx) {
       var tr = document.createElement('tr');
+      var boCell = String(r.boQty);
+      if (isAnyAdmin() && r.boQty < 0) {
+        boCell += ' <button class="btn-mini btn-warn bo-clear-btn" type="button" data-sku="' + esc(r.sku) + '" data-bo="' + r.boQty + '">Clear BO</button>';
+      }
       tr.innerHTML =
         '<td>' + (idx + 1) + '</td>' +
         '<td>' + esc(r.material) + '</td>' +
         '<td>' + esc(r.brand) + '</td>' +
         '<td>' + esc(r.model) + '</td>' +
         '<td>' + esc(r.parts) + '<div class="sku-tag">' + esc(r.sku) + '</div></td>' +
-        '<td class="num ' + (r.boQty < 0 ? 'neg' : 'pos') + '">' + r.boQty + '</td>' +
+        '<td class="num ' + (r.boQty < 0 ? 'neg' : 'pos') + '">' + boCell + '</td>' +
         '<td class="num">' + r.upcomingReq + '</td>';
       tbody.appendChild(tr);
+
+      var boClearBtn = tr.querySelector('.bo-clear-btn');
+      if (boClearBtn) {
+        boClearBtn.addEventListener('click', function () {
+          clearBoForSku(boClearBtn.getAttribute('data-sku'), Number(boClearBtn.getAttribute('data-bo')), false);
+        });
+      }
     });
+  }
+
+  async function clearBoForSku(sku, currentBo, force, fixedReason) {
+    if (!sku || !(currentBo < 0)) return;
+    var reason = fixedReason;
+    if (!reason) {
+      var info = state.skuMap[sku] || {};
+      var label = (info.parts || sku) + ' (' + sku + ')';
+      var inputReason = global.prompt(
+        'Clear BO for ' + label + '\nCurrent BO: ' + currentBo + ' -> 0 (Adjustment +' + Math.abs(currentBo) + ')\nReason:',
+        'BO消込 (Clear BO)'
+      );
+      if (inputReason === null) return;
+      reason = String(inputReason).trim();
+      if (!reason) { alert('Reason is required.'); return; }
+    }
+
+    var qty = -currentBo;
+    setSyncStatus('Clearing BO...', 'busy');
+    var res = await global.OrderApi.submitAdjustment({
+      sku: sku,
+      containerId: '',
+      qty: qty,
+      reason: reason,
+      clearBo: true,
+      expectedBoQty: currentBo,
+      force: Boolean(force),
+      submissionId: newSubId('CLRBO')
+    });
+
+    if (!res.ok && res.conflict) {
+      if (res.currentQty >= 0) {
+        alert('BO is already 0 or positive (' + res.currentQty + ').');
+        if (res.state) applyStateData(res.state);
+        renderAll();
+        return;
+      }
+      if (global.confirm(res.error + '\nClear remaining BO (' + res.currentQty + ' -> 0)?')) {
+        return clearBoForSku(sku, res.currentQty, true, reason);
+      }
+      setSyncStatus('Cancelled', 'err');
+      return;
+    }
+
+    if (!res.ok) {
+      alert(res.error || 'Failed to clear BO.');
+      setSyncStatus('Failed', 'err');
+      return;
+    }
+
+    if (res.state) applyStateData(res.state);
+    renderAll();
+    setSyncStatus('BO cleared', 'ok');
   }
 
   // ---------- Adjust & Approvals (JP_ADMIN) ----------

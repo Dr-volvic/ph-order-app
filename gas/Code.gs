@@ -795,7 +795,12 @@ function handleSubmitActuals_(payload, user, startMs) {
 // ---------- Inventory Adjustment & Approvals ----------
 
 function handleSubmitAdjustment_(payload, user, startMs) {
-  if (user.role !== 'JP_ADMIN') {
+  var isClearBo = Boolean(payload.clearBo);
+  if (isClearBo) {
+    if (user.role !== 'JP_ADMIN' && user.role !== 'PH_ADMIN') {
+      return { ok: false, error: 'Only JP_ADMIN or PH_ADMIN can clear BO.', serverTimeMs: Date.now() - startMs };
+    }
+  } else if (user.role !== 'JP_ADMIN') {
     return { ok: false, error: 'Only JP_ADMIN can submit inventory adjustments.', serverTimeMs: Date.now() - startMs };
   }
 
@@ -853,7 +858,7 @@ function handleSubmitAdjustment_(payload, user, startMs) {
 
     var baseMag = Math.abs(shippedNet);
     var isMigration = reason.indexOf('移行') >= 0 || reason.toLowerCase().indexOf('migration') >= 0;
-    var needsApproval = !isMigration && baseMag > 0 && (dailyCum > baseMag * 0.5 || (shippedNet + qty > 0 && shippedNet < 0));
+    var needsApproval = !isClearBo && !isMigration && baseMag > 0 && (dailyCum > baseMag * 0.5 || (shippedNet + qty > 0 && shippedNet < 0));
 
     var nowIso = new Date().toISOString();
     if (needsApproval) {
