@@ -53,6 +53,7 @@
     biSortKey: 'netDiff',
     biSortDir: 'asc',
     biBoOnly: false,
+    biHideBo: false,
     biActualMode: false,
     biExpandedSku: '',
     // BO List filters
@@ -1000,6 +1001,7 @@
     }
     el('biActualSubmitBar').style.display = state.biActualMode ? 'flex' : 'none';
     el('biBoOnlyCheck').checked = state.biBoOnly;
+    el('biHideBoCheck').checked = state.biHideBo;
 
     renderMaterialButtons(el('biMaterials'), state.biMaterial, function (mat) {
       state.biMaterial = mat;
@@ -1014,6 +1016,7 @@
       if (r.prevBo === 0 && r.curOrderQty === 0 && r.curActualQty === 0) return false;
       if (state.biMaterial !== 'ALL' && r.material !== state.biMaterial) return false;
       if (state.biBoOnly && r.prevBo >= 0 && r.netDiff >= 0) return false;
+      if (state.biHideBo && r.curOrderQty === 0 && r.curActualQty === 0) return false;
       if (bq && r.brand.toLowerCase().indexOf(bq) < 0) return false;
       if (mq && r.model.toLowerCase().indexOf(mq) < 0) return false;
       if (pq && (r.parts + ' ' + r.sku).toLowerCase().indexOf(pq) < 0) return false;
@@ -1206,9 +1209,12 @@
       return;
     }
 
+    if (res.pendingApproval) {
+      alert(res.message || 'Sent to Pending Approvals for JP_ADMIN.');
+    }
     if (res.state) applyStateData(res.state);
     renderAll();
-    setSyncStatus('BO cleared', 'ok');
+    setSyncStatus(res.pendingApproval ? 'Pending approval' : 'BO cleared', 'ok');
   }
 
   // ---------- Adjust & Approvals (JP_ADMIN) ----------
@@ -1582,6 +1588,12 @@
     el('btnBiSubmitActuals').addEventListener('click', function () { submitByItemActualsBatch(false); });
     el('biBoOnlyCheck').addEventListener('change', function (e) {
       state.biBoOnly = Boolean(e.target.checked);
+      if (state.biBoOnly) state.biHideBo = false;
+      renderByItem();
+    });
+    el('biHideBoCheck').addEventListener('change', function (e) {
+      state.biHideBo = Boolean(e.target.checked);
+      if (state.biHideBo) state.biBoOnly = false;
       renderByItem();
     });
     el('biBrandQuery').addEventListener('input', function (e) { state.biBrandQuery = e.target.value; renderByItem(); });

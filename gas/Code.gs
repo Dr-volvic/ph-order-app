@@ -858,7 +858,7 @@ function handleSubmitAdjustment_(payload, user, startMs) {
 
     var baseMag = Math.abs(shippedNet);
     var isMigration = reason.indexOf('移行') >= 0 || reason.toLowerCase().indexOf('migration') >= 0;
-    var needsApproval = !isClearBo && !isMigration && baseMag > 0 && (dailyCum > baseMag * 0.5 || (shippedNet + qty > 0 && shippedNet < 0));
+    var needsApproval = (isClearBo && user.role === 'PH_ADMIN') || (!isClearBo && !isMigration && baseMag > 0 && (dailyCum > baseMag * 0.5 || (shippedNet + qty > 0 && shippedNet < 0)));
 
     var nowIso = new Date().toISOString();
     if (needsApproval) {
