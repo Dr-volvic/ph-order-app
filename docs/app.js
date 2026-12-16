@@ -112,6 +112,14 @@
   function isJpAdmin() { return state.user && state.user.role === 'JP_ADMIN'; }
   function isPhAdmin() { return state.user && state.user.role === 'PH_ADMIN'; }
   function isAnyAdmin() { return isJpAdmin() || isPhAdmin(); }
+  function isPhSide() { return state.user && (state.user.site === 'PH' || state.user.role === 'PH_ADMIN'); }
+  function formatContainerStatus(status) {
+    if (!status) return '';
+    if (isPhSide()) {
+      return { '受付中': 'Open', '締め済み': 'Closed', '出港済み': 'Shipped' }[status] || status;
+    }
+    return status;
+  }
   function canOrderEntry() { return state.user && (state.user.role === 'JP_INPUT' || state.user.role === 'JP_ADMIN'); }
   function getContainerStatus(cId) {
     var c = state.containers.find(function (x) { return x.id === cId; });
@@ -315,7 +323,7 @@
     selectableContainers.forEach(function (c) {
       var opt = document.createElement('option');
       opt.value = c.id;
-      opt.textContent = c.id + ' [' + c.status + (c.status !== '受付中' ? ' - Admin Warning' : '') + ']';
+      opt.textContent = c.id + ' [' + formatContainerStatus(c.status) + (c.status !== '受付中' ? ' - Admin Warning' : '') + ']';
       cSel.appendChild(opt);
     });
     if (prevC && selectableContainers.some(function (c) { return c.id === prevC; })) {
@@ -499,25 +507,33 @@
     state.containers.forEach(function (c) {
       var opt = document.createElement('option');
       opt.value = c.id;
-      opt.textContent = c.id + ' (' + c.status + ')';
+      opt.textContent = c.id + ' (' + formatContainerStatus(c.status) + ')';
       if (c.id === state.bcContainerId) opt.selected = true;
       cSel.appendChild(opt);
     });
 
     var currentC = state.containers.find(function (c) { return c.id === state.bcContainerId; });
     el('bcMeta').textContent = currentC
-      ? 'Status: ' + currentC.status +
+      ? 'Status: ' + formatContainerStatus(currentC.status) +
         (currentC.closeDate ? ' | Close: ' + currentC.closeDate : '') +
         (currentC.shipDate ? ' | Ship: ' + currentC.shipDate : '') +
         (currentC.arriveDate ? ' | Arrive: ' + currentC.arriveDate : '')
       : 'No container selected.';
 
-    // Container Admin Panel (JP_ADMIN)
+    // Container Admin Panel (JP_ADMIN / PH_ADMIN)
     var adminBox = el('containerAdminBox');
-    if (isJpAdmin()) {
+    if (isAnyAdmin()) {
       adminBox.style.display = 'block';
+      var admSel = el('admStatus');
+      var admLabels = isPhSide()
+        ? { '受付中': 'Open', '締め済み': 'Closed', '出港済み': 'Shipped' }
+        : { '受付中': '受付中 (Open)', '締め済み': '締め済み (Closed)', '出港済み': '出港済み (Shipped)' };
+      for (var ai = 0; ai < admSel.options.length; ai++) {
+        var av = admSel.options[ai].value;
+        if (admLabels[av]) admSel.options[ai].textContent = admLabels[av];
+      }
       if (currentC) {
-        el('admStatus').value = currentC.status || '受付中';
+        admSel.value = currentC.status || '受付中';
         el('admCloseDate').value = currentC.closeDate || '';
         el('admShipDate').value = currentC.shipDate || '';
         el('admArriveDate').value = currentC.arriveDate || '';
@@ -957,7 +973,7 @@
       state.containers.forEach(function (c) {
         var opt = document.createElement('option');
         opt.value = c.id;
-        opt.textContent = c.id + ' [' + c.status + ']';
+        opt.textContent = c.id + ' [' + formatContainerStatus(c.status) + ']';
         if (c.id === state.biContainerId) opt.selected = true;
         sel.appendChild(opt);
       });
@@ -966,7 +982,7 @@
     var currentC = state.containers.find(function (c) { return c.id === state.biContainerId; });
     var cStatus = currentC ? currentC.status : '';
     el('biContainerMeta').textContent = currentC
-      ? 'Base: ' + currentC.id + ' (' + cStatus + ') | Close: ' + (currentC.closeDate || '-') + ' | Showing <= ' + currentC.id + ' (future containers hidden)'
+      ? 'Base: ' + currentC.id + ' (' + formatContainerStatus(cStatus) + ') | Close: ' + (currentC.closeDate || '-') + ' | Showing <= ' + currentC.id + ' (future containers hidden)'
       : 'Select a base container.';
 
     var btnAct = el('btnBiToggleActualMode');
@@ -1061,7 +1077,7 @@
         var det = r.containers.length === 0
           ? 'No container orders.'
           : r.containers.map(function (c) {
-              return '[' + esc(c.containerId) + ' ' + esc(c.status) + '] Ord:' + c.orderQty + ' / Act:' + c.actualQty + ' / Diff:' + c.diff;
+              return '[' + esc(c.containerId) + ' ' + esc(formatContainerStatus(c.status)) + '] Ord:' + c.orderQty + ' / Act:' + c.actualQty + ' / Diff:' + c.diff;
             }).join(' &nbsp;|&nbsp; ');
         expTr.innerHTML = '<td colspan="5" style="font-size:12px;">' + det + ' (Adj:' + r.adjustQty + ')</td>';
         tbody.appendChild(expTr);

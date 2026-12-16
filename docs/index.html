@@ -23,7 +23,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-size: 14px;
+      font-size: 16px;
     }
     .wrap { max-width: 980px; margin: 0 auto; }
     .card {
@@ -33,14 +33,14 @@
       padding: 14px;
       margin-bottom: 12px;
     }
-    h1 { font-size: 18px; margin: 0 0 8px; }
-    h2 { font-size: 15px; margin: 0 0 8px; }
-    h3 { font-size: 14px; margin: 0 0 6px; }
-    label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 4px; color: var(--muted); }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    h2 { font-size: 17px; margin: 0 0 8px; }
+    h3 { font-size: 15px; margin: 0 0 6px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; color: var(--muted); }
     input, select, textarea {
       width: 100%;
       padding: 10px;
-      font-size: 15px;
+      font-size: 16px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: #fff;
@@ -106,7 +106,7 @@
     .sync-pill.err { background: #fee2e2; color: var(--err); }
     .sync-pill.busy { background: #dbeafe; color: var(--primary); }
     .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-    .tab-btn { flex: 1; min-width: 105px; background: #e5e7eb; border: none; padding: 10px 8px; font-size: 13px; }
+    .tab-btn { flex: 1; min-width: 105px; background: #e5e7eb; border: none; padding: 10px 8px; font-size: 14px; }
     .tab-btn.active { background: var(--primary); color: #fff; }
     .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
     .chip { padding: 6px 12px; border-radius: 999px; font-size: 13px; background: #f3f4f6; }
@@ -126,7 +126,7 @@
     }
     .part-title { font-weight: 600; }
     .part-sub { font-size: 12px; color: var(--muted); }
-    .sku-tag { font-size: 11px; color: var(--muted); }
+    .sku-tag { font-size: 12px; color: var(--muted); }
     .qty-input { width: 76px; text-align: right; }
     .muted { color: var(--muted); font-size: 13px; padding: 4px 0; }
     .err-text { color: var(--err); font-size: 13px; margin-top: 8px; }
@@ -143,9 +143,11 @@
     .pending-banner { background: #fef3c7; border: 1px solid #f59e0b; }
     .changes-banner { background: #e0f2fe; border: 1px solid #38bdf8; }
     .lock-banner { background: #fee2e2; border: 1px solid #ef4444; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
-    th, td { padding: 8px 6px; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: middle; }
-    th { background: #f9fafb; font-size: 12px; color: var(--muted); }
+    .table-scroll { overflow: auto; max-height: 62vh; border: 1px solid #e5e7eb; border-radius: 8px; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { padding: 9px 7px; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: middle; }
+    th { background: #f9fafb; font-size: 14px; color: var(--muted); }
+    thead th { position: sticky; top: 0; background: #f9fafb; z-index: 2; box-shadow: inset 0 -1px 0 #d1d5db; }
     td.num, th.num { text-align: right; }
     .neg { color: var(--err); font-weight: 700; }
     .pos { color: var(--ok); font-weight: 700; }
@@ -361,7 +363,7 @@
             <button id="btnSubmitActuals" class="btn-ok" type="button">Submit Actuals</button>
           </div>
 
-          <div style="overflow-x:auto;">
+          <div class="table-scroll">
             <table>
               <thead>
                 <tr>
@@ -417,7 +419,7 @@
             </label>
           </div>
           <div id="biTotals" class="totals-bar"></div>
-          <div style="overflow-x:auto;">
+          <div class="table-scroll">
             <table>
               <thead>
                 <tr>
@@ -444,7 +446,7 @@
             <input id="boModelQuery" type="text" placeholder="Filter Model..." />
           </div>
           <div id="boTotals" class="totals-bar"></div>
-          <div style="overflow-x:auto;">
+          <div class="table-scroll">
             <table>
               <thead>
                 <tr>
@@ -526,7 +528,7 @@
     </div>
   </div>
 
-  <script src="./api.js?v=20261216b"></script>
-  <script src="./app.js?v=20261216b"></script>
+  <script src="./api.js?v=20261216c"></script>
+  <script src="./app.js?v=20261216c"></script>
 </body>
 </html>

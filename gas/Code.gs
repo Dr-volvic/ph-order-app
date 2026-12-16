@@ -1020,11 +1020,11 @@ function handleToggleShelfLock_(payload, user, startMs) {
   }
 }
 
-// ---------- Container Management (JP_ADMIN) ----------
+// ---------- Container Management (JP_ADMIN / PH_ADMIN) ----------
 
 function handleManageContainer_(payload, user, startMs) {
-  if (user.role !== 'JP_ADMIN') {
-    return { ok: false, error: 'Only JP_ADMIN can manage containers.', serverTimeMs: Date.now() - startMs };
+  if (user.role !== 'JP_ADMIN' && user.role !== 'PH_ADMIN') {
+    return { ok: false, error: 'Only JP_ADMIN or PH_ADMIN can manage containers.', serverTimeMs: Date.now() - startMs };
   }
 
   var mode = String(payload.mode || '').trim(); // 'create' or 'update'
