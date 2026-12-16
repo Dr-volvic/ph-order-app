@@ -1011,6 +1011,7 @@
     var pq = state.biPartQuery.trim().toLowerCase();
 
     var rows = buildItemSummaryRows(state.biContainerId).filter(function (r) {
+      if (r.prevBo === 0 && r.curOrderQty === 0 && r.curActualQty === 0) return false;
       if (state.biMaterial !== 'ALL' && r.material !== state.biMaterial) return false;
       if (state.biBoOnly && r.prevBo >= 0 && r.netDiff >= 0) return false;
       if (bq && r.brand.toLowerCase().indexOf(bq) < 0) return false;
