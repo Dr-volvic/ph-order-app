@@ -113,6 +113,22 @@
   function isPhAdmin() { return state.user && state.user.role === 'PH_ADMIN'; }
   function isAnyAdmin() { return isJpAdmin() || isPhAdmin(); }
   function canOrderEntry() { return state.user && (state.user.role === 'JP_INPUT' || state.user.role === 'JP_ADMIN'); }
+  function getContainerStatus(cId) {
+    var c = state.containers.find(function (x) { return x.id === cId; });
+    return c ? c.status : '';
+  }
+  function canInputActuals(cStatus) {
+    if (!cStatus || !isAnyAdmin()) return false;
+    if (isJpAdmin()) return true;
+    return cStatus === '受付中' || cStatus === '締め済み';
+  }
+  function adminOverrideWarningPrefix(cId) {
+    var st = getContainerStatus(cId);
+    if (isJpAdmin() && st && st !== '受付中') {
+      return '⚠ WARNING: Container ' + cId + ' is [' + st + '] (JP_ADMIN override).\n';
+    }
+    return '';
+  }
 
   function switchTab(tab) {
     if (tab === 'order' && !canOrderEntry()) tab = 'container';
@@ -179,8 +195,8 @@
       state.bcContainerId = state.containers[0].id;
     }
     if (!state.biContainerId && state.containers.length > 0) {
-      var closedC = state.containers.find(function (c) { return c.status === '締め済み'; });
-      state.biContainerId = closedC ? closedC.id : state.containers[0].id;
+      var activeC = state.containers.find(function (c) { return c.status === '受付中' || c.status === '締め済み'; });
+      state.biContainerId = activeC ? activeC.id : state.containers[0].id;
     }
 
     el('userEmpBadge').textContent = state.user.empId;
@@ -293,14 +309,16 @@
     var cSel = el('ordContainerSelect');
     var prevC = cSel.value;
     cSel.innerHTML = '';
-    var openContainers = state.containers.filter(function (c) { return c.status === '受付中'; });
-    openContainers.forEach(function (c) {
+    var selectableContainers = isJpAdmin()
+      ? state.containers
+      : state.containers.filter(function (c) { return c.status === '受付中'; });
+    selectableContainers.forEach(function (c) {
       var opt = document.createElement('option');
       opt.value = c.id;
-      opt.textContent = c.id + ' (Open)';
+      opt.textContent = c.id + ' [' + c.status + (c.status !== '受付中' ? ' - Admin Warning' : '') + ']';
       cSel.appendChild(opt);
     });
-    if (prevC && openContainers.some(function (c) { return c.id === prevC; })) {
+    if (prevC && selectableContainers.some(function (c) { return c.id === prevC; })) {
       cSel.value = prevC;
     }
 
@@ -336,7 +354,11 @@
 
   function addToCart() {
     var cId = el('ordContainerSelect').value;
-    if (!cId) { alert('No open container available.'); return; }
+    if (!cId) { alert('No container available.'); return; }
+    var cWarn = adminOverrideWarningPrefix(cId);
+    if (cWarn && !global.confirm(cWarn + 'Add orders to this container?')) {
+      return;
+    }
 
     var inputs = el('ordPartsList').querySelectorAll('input.qty-input');
     var added = 0;
@@ -461,7 +483,7 @@
   // ---------- By Container ----------
 
   function canModifyItem(cStatus, cId, sku) {
-    if (!state.user || cStatus === '出港済み') return false;
+    if (!state.user) return false;
     if (isJpAdmin()) return true;
     if (cStatus === '受付中' && state.user.role === 'JP_INPUT') {
       return state.orders.some(function (o) {
@@ -504,16 +526,17 @@
       adminBox.style.display = 'none';
     }
 
-    // Actuals Input Mode Toggle (PH_ADMIN / JP_ADMIN; enabled on Closed container)
+    // Actuals Input Mode Toggle (PH_ADMIN: 受付中/締め済み, JP_ADMIN: all with warning on non-open)
     var actToggleBtn = el('btnToggleActualMode');
     if (isAnyAdmin()) {
-      var canActual = Boolean(currentC && currentC.status === '締め済み');
+      var cStatusBc = currentC ? currentC.status : '';
+      var canActual = canInputActuals(cStatusBc);
       actToggleBtn.style.display = 'inline-block';
       actToggleBtn.disabled = !canActual;
       if (!canActual) state.actualMode = false;
       actToggleBtn.textContent = !canActual
-        ? 'Input Actuals (Closed only)'
-        : (state.actualMode ? 'Exit Actuals Mode' : 'Input Actuals');
+        ? 'Input Actuals (Shipped locked)'
+        : (state.actualMode ? 'Exit Actuals Mode' : (isJpAdmin() && cStatusBc !== '受付中' ? 'Input Actuals (Admin)' : 'Input Actuals'));
     } else {
       actToggleBtn.style.display = 'none';
       state.actualMode = false;
@@ -701,7 +724,7 @@
   }
 
   async function submitOrderModification(cId, sku, delta, expectedQty, reason, isCancel, force) {
-    if (!force && !confirmOperator('Modify ' + cId + ' / ' + sku + ': ' + expectedQty + ' -> ' + (expectedQty + delta) + '\nReason: ' + reason)) {
+    if (!force && !confirmOperator(adminOverrideWarningPrefix(cId) + 'Modify ' + cId + ' / ' + sku + ': ' + expectedQty + ' -> ' + (expectedQty + delta) + '\nReason: ' + reason)) {
       return;
     }
     setSyncStatus('Updating...', 'busy');
@@ -751,7 +774,7 @@
     }
     if (items.length === 0) { alert('Enter at least one actual quantity.'); return; }
 
-    if (!force && !confirmOperator('Submit Actuals for Container ' + containerId + ':\n' + preview.slice(0, 8).join('\n'))) {
+    if (!force && !confirmOperator(adminOverrideWarningPrefix(containerId) + 'Submit Actuals for Container ' + containerId + ':\n' + preview.slice(0, 8).join('\n'))) {
       return;
     }
 
@@ -948,13 +971,13 @@
 
     var btnAct = el('btnBiToggleActualMode');
     if (isAnyAdmin()) {
-      var canInput = cStatus === '締め済み';
+      var canInput = canInputActuals(cStatus);
       if (!canInput) state.biActualMode = false;
       btnAct.style.display = 'inline-block';
       btnAct.disabled = !canInput;
       btnAct.textContent = !canInput
-        ? 'Input Actuals (Closed only)'
-        : (state.biActualMode ? 'Exit Actuals Mode' : 'Input Actuals');
+        ? 'Input Actuals (Shipped locked)'
+        : (state.biActualMode ? 'Exit Actuals Mode' : (isJpAdmin() && cStatus !== '受付中' ? 'Input Actuals (Admin)' : 'Input Actuals'));
     } else {
       state.biActualMode = false;
       btnAct.style.display = 'none';

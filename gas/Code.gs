@@ -598,7 +598,7 @@ function handleSubmitOrders_(payload, user, startMs) {
       if (!c) {
         return { ok: false, error: 'Container not found: ' + cId, serverTimeMs: Date.now() - startMs };
       }
-      if (c.status !== '受付中') {
+      if (c.status !== '受付中' && user.role !== 'JP_ADMIN') {
         return { ok: false, error: 'Container ' + cId + ' is not open (' + c.status + ').', serverTimeMs: Date.now() - startMs };
       }
 
@@ -654,11 +654,8 @@ function handleModifyOrder_(payload, user, startMs) {
 
     var c = findContainer_(cId);
     if (!c) return { ok: false, error: 'Container not found: ' + cId, serverTimeMs: Date.now() - startMs };
-    if (c.status === '出港済み') {
-      return { ok: false, error: 'Shipped container cannot be modified.', serverTimeMs: Date.now() - startMs };
-    }
-    if (c.status === '締め済み' && user.role !== 'JP_ADMIN') {
-      return { ok: false, error: 'Only JP_ADMIN can modify closed containers.', serverTimeMs: Date.now() - startMs };
+    if (c.status !== '受付中' && user.role !== 'JP_ADMIN') {
+      return { ok: false, error: 'Only JP_ADMIN can modify ' + c.status + ' containers.', serverTimeMs: Date.now() - startMs };
     }
 
     // Check current order qty and ownership for JP_INPUT
@@ -687,7 +684,7 @@ function handleModifyOrder_(payload, user, startMs) {
       };
     }
 
-    var typ = c.status === '締め済み' ? '締め後修正' : (isCancel || curStats.orderQty + delta === 0 ? '取消' : '修正');
+    var typ = c.status !== '受付中' ? '締め後修正' : (isCancel || curStats.orderQty + delta === 0 ? '取消' : '修正');
     var detailId = 'ORD-' + Utilities.getUuid().slice(0, 8).toUpperCase();
     var origId = curStats.firstOrderId || detailId;
     var nowIso = new Date().toISOString();
@@ -757,8 +754,8 @@ function handleSubmitActuals_(payload, user, startMs) {
 
       var c = containerMap[cId];
       if (!c) return { ok: false, error: 'Container not found: ' + cId, serverTimeMs: Date.now() - startMs };
-      if (c.status !== '締め済み') {
-        return { ok: false, error: 'Actuals can only be entered for closed (締め済み) containers.', serverTimeMs: Date.now() - startMs };
+      if (c.status === '出港済み' && user.role !== 'JP_ADMIN') {
+        return { ok: false, error: 'Shipped (出港済み) container actuals can only be edited by JP_ADMIN.', serverTimeMs: Date.now() - startMs };
       }
 
       var curActual = actualMap[cId + '||' + sku] || 0;
