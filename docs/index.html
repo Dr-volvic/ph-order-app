@@ -383,21 +383,38 @@
       <!-- By Item Panel -->
       <div id="byItemPanel" style="display:none;">
         <div class="card">
-          <h2>By Item (SKU Summary &amp; Container Breakdown)</h2>
+          <h2>By Item (Base Container + Prev BO &amp; Actuals)</h2>
+          <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px;">
+            <div style="flex:1;min-width:180px;">
+              <label for="biContainerSelect" style="margin-top:0;">Base Container (Up to selected)</label>
+              <select id="biContainerSelect"></select>
+            </div>
+            <button id="btnBiToggleActualMode" class="btn-ok" type="button" style="display:none;">Input Actuals</button>
+          </div>
+          <div id="biContainerMeta" class="muted" style="font-size:12px;margin-bottom:8px;"></div>
+          <div id="biActualSubmitBar" style="display:none;margin:8px 0;padding:8px 10px;background:#eafaf1;border:1px solid #a3e4bc;border-radius:6px;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:13px;font-weight:600;">Actuals Input Mode (Closed Container &amp; Prev BO)</span>
+            <button id="btnBiSubmitActuals" class="btn-ok" type="button">Submit Actuals</button>
+          </div>
           <div id="biMaterials" class="chips"></div>
           <div class="grid-3">
             <input id="biBrandQuery" type="text" placeholder="Filter Brand..." />
             <input id="biModelQuery" type="text" placeholder="Filter Model..." />
             <input id="biPartQuery" type="text" placeholder="Filter Parts / SKU..." />
           </div>
-          <div style="display:flex;gap:8px;margin-top:8px;">
-            <select id="biSortKey" style="flex:1;">
-              <option value="boQty">Sort: BO (Shortage)</option>
+          <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap;">
+            <select id="biSortKey" style="flex:1;min-width:160px;">
+              <option value="netDiff">Sort: Shortage / Balance</option>
+              <option value="prevBo">Sort: Prev BO</option>
               <option value="brand">Sort: BRAND NAME</option>
               <option value="model">Sort: MODEL</option>
               <option value="parts">Sort: PARTS NAME</option>
             </select>
             <button id="biSortDirBtn" type="button">Asc ▲</button>
+            <label style="display:inline-flex;align-items:center;gap:5px;margin:0;padding:6px 10px;border:1px solid #d0d7de;border-radius:6px;background:#fff;cursor:pointer;font-size:13px;font-weight:600;">
+              <input id="biBoOnlyCheck" type="checkbox" style="width:auto;margin:0;" />
+              BO Only
+            </label>
           </div>
           <div id="biTotals" class="totals-bar"></div>
           <div style="overflow-x:auto;">
@@ -405,11 +422,10 @@
               <thead>
                 <tr>
                   <th>BRAND / MODEL / PARTS</th>
+                  <th class="num">Prev BO</th>
                   <th class="num">Order</th>
                   <th class="num">Actual</th>
-                  <th class="num">Adj</th>
-                  <th class="num">BO (Shipped)</th>
-                  <th class="num">Upcoming Req</th>
+                  <th class="num">Balance</th>
                 </tr>
               </thead>
               <tbody id="biTableBody"></tbody>
@@ -510,7 +526,7 @@
     </div>
   </div>
 
-  <script src="./api.js?v=20261209"></script>
-  <script src="./app.js?v=20261209"></script>
+  <script src="./api.js?v=20261216"></script>
+  <script src="./app.js?v=20261216"></script>
 </body>
 </html>

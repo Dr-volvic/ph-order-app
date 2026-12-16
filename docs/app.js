@@ -45,12 +45,15 @@
     bcSortKey: 'brand',
     bcSortDir: 'asc',
     // By Item filters
+    biContainerId: '',
     biMaterial: 'ALL',
     biBrandQuery: '',
     biModelQuery: '',
     biPartQuery: '',
-    biSortKey: 'boQty',
+    biSortKey: 'netDiff',
     biSortDir: 'asc',
+    biBoOnly: false,
+    biActualMode: false,
     biExpandedSku: '',
     // BO List filters
     boMaterial: 'ALL',
@@ -174,6 +177,10 @@
 
     if (!state.bcContainerId && state.containers.length > 0) {
       state.bcContainerId = state.containers[0].id;
+    }
+    if (!state.biContainerId && state.containers.length > 0) {
+      var closedC = state.containers.find(function (c) { return c.status === '締め済み'; });
+      state.biContainerId = closedC ? closedC.id : state.containers[0].id;
     }
 
     el('userEmpBadge').textContent = state.user.empId;
@@ -729,8 +736,9 @@
     setSyncStatus('Saved (' + res.elapsedMs + 'ms)', 'ok');
   }
 
-  async function submitActualsBatch(force) {
-    var inputs = el('bcTableBody').querySelectorAll('input.bc-act-input');
+  async function submitActualsForContainer(containerId, tbodyId, inputSelector, force, onDone) {
+    if (!containerId) { alert('Select a container first.'); return; }
+    var inputs = el(tbodyId).querySelectorAll(inputSelector);
     var items = [];
     var preview = [];
     for (var i = 0; i < inputs.length; i++) {
@@ -738,12 +746,12 @@
       if (!val || val === 0) continue;
       var sku = inputs[i].getAttribute('data-sku');
       var cur = parseInt(inputs[i].getAttribute('data-cur'), 10) || 0;
-      items.push({ containerId: state.bcContainerId, sku: sku, qty: val, expectedActualQty: cur });
+      items.push({ containerId: containerId, sku: sku, qty: val, expectedActualQty: cur });
       preview.push(sku + ': ' + cur + ' -> ' + (cur + val));
     }
     if (items.length === 0) { alert('Enter at least one actual quantity.'); return; }
 
-    if (!force && !confirmOperator('Submit Actuals for Container ' + state.bcContainerId + ':\n' + preview.slice(0, 8).join('\n'))) {
+    if (!force && !confirmOperator('Submit Actuals for Container ' + containerId + ':\n' + preview.slice(0, 8).join('\n'))) {
       return;
     }
 
@@ -756,7 +764,7 @@
 
     if (!res.ok && res.conflict) {
       if (global.confirm(res.error + '\nForce overwrite with latest server count?')) {
-        return submitActualsBatch(true);
+        return submitActualsForContainer(containerId, tbodyId, inputSelector, true, onDone);
       }
       setSyncStatus('Conflict', 'err');
       return;
@@ -768,10 +776,22 @@
       return;
     }
 
-    state.actualMode = false;
+    if (onDone) onDone();
     if (res.state) applyStateData(res.state);
     renderAll();
     setSyncStatus('Actuals saved (' + res.elapsedMs + 'ms)', 'ok');
+  }
+
+  function submitActualsBatch(force) {
+    return submitActualsForContainer(state.bcContainerId, 'bcTableBody', 'input.bc-act-input', force, function () {
+      state.actualMode = false;
+    });
+  }
+
+  function submitByItemActualsBatch(force) {
+    return submitActualsForContainer(state.biContainerId, 'biTableBody', 'input.bi-act-input', force, function () {
+      state.biActualMode = false;
+    });
   }
 
   async function handleContainerAdmin(mode) {
@@ -806,12 +826,21 @@
 
   // ---------- By Item & BO List ----------
 
-  function buildItemSummaryRows() {
+  function parseContainerNum(cId) {
+    var n = parseInt(String(cId || '').replace(/[^0-9]/g, ''), 10);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function buildItemSummaryRows(targetContainerId) {
+    var hasTarget = Boolean(targetContainerId);
+    var targetNum = hasTarget ? parseContainerNum(targetContainerId) : Infinity;
+
     var containerStatusMap = {};
     state.containers.forEach(function (c) { containerStatusMap[c.id] = c.status; });
 
     var adjBySku = {};
     state.adjustments.forEach(function (aj) {
+      if (hasTarget && aj.containerId && parseContainerNum(aj.containerId) > targetNum) return;
       adjBySku[aj.sku] = (adjBySku[aj.sku] || 0) + aj.qty;
     });
 
@@ -819,6 +848,7 @@
     function ensureSku(sku) {
       if (!map[sku]) {
         var s = state.skuMap[sku] || { brand: '', model: '', parts: sku, material: '' };
+        var adj = adjBySku[sku] || 0;
         map[sku] = {
           sku: sku,
           brand: s.brand,
@@ -827,9 +857,15 @@
           material: s.material,
           orderQty: 0,
           actualQty: 0,
-          adjustQty: adjBySku[sku] || 0,
-          shippedDiff: adjBySku[sku] || 0,
+          adjustQty: adj,
+          shippedDiff: adj,
           upcomingReq: 0,
+          prevOrderQty: 0,
+          prevActualQty: 0,
+          curOrderQty: 0,
+          curActualQty: 0,
+          prevBo: adj,
+          netDiff: adj,
           containers: []
         };
       }
@@ -837,16 +873,31 @@
     }
 
     state.containerItems.forEach(function (ci) {
+      var cNum = parseContainerNum(ci.containerId);
+      if (hasTarget && cNum > targetNum) return; // Exclude future containers
+
       var entry = ensureSku(ci.sku);
       entry.orderQty += ci.orderQty;
       entry.actualQty += ci.actualQty;
       var st = containerStatusMap[ci.containerId] || '';
-      if (st === '出港済み') {
-        entry.shippedDiff += (ci.actualQty - ci.orderQty);
+
+      if (hasTarget) {
+        if (cNum < targetNum) {
+          entry.prevOrderQty += ci.orderQty;
+          entry.prevActualQty += ci.actualQty;
+        } else if (cNum === targetNum) {
+          entry.curOrderQty += ci.orderQty;
+          entry.curActualQty += ci.actualQty;
+        }
       } else {
-        var rem = ci.orderQty - ci.actualQty;
-        if (rem > 0) entry.upcomingReq += rem;
+        if (st === '出港済み') {
+          entry.shippedDiff += (ci.actualQty - ci.orderQty);
+        } else {
+          var rem = ci.orderQty - ci.actualQty;
+          if (rem > 0) entry.upcomingReq += rem;
+        }
       }
+
       if (ci.orderQty !== 0 || ci.actualQty !== 0) {
         entry.containers.push({
           containerId: ci.containerId,
@@ -862,13 +913,55 @@
 
     return Object.keys(map).map(function (sku) {
       var it = map[sku];
-      it.boQty = it.shippedDiff; // negative means shortage/BO
+      if (hasTarget) {
+        it.prevBo = (it.prevActualQty - it.prevOrderQty) + it.adjustQty;
+        it.netDiff = (it.prevBo + it.curActualQty) - it.curOrderQty;
+        it.boQty = it.netDiff;
+      } else {
+        it.boQty = it.shippedDiff; // negative means shortage/BO
+      }
       it.containers.sort(function (a, b) { return a.containerId.localeCompare(b.containerId); });
       return it;
     });
   }
 
   function renderByItem() {
+    var sel = el('biContainerSelect');
+    sel.innerHTML = '';
+    if (state.containers.length === 0) {
+      sel.innerHTML = '<option value="">No containers</option>';
+    } else {
+      state.containers.forEach(function (c) {
+        var opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.id + ' [' + c.status + ']';
+        if (c.id === state.biContainerId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    var currentC = state.containers.find(function (c) { return c.id === state.biContainerId; });
+    var cStatus = currentC ? currentC.status : '';
+    el('biContainerMeta').textContent = currentC
+      ? 'Base: ' + currentC.id + ' (' + cStatus + ') | Close: ' + (currentC.closeDate || '-') + ' | Showing <= ' + currentC.id + ' (future containers hidden)'
+      : 'Select a base container.';
+
+    var btnAct = el('btnBiToggleActualMode');
+    if (isAnyAdmin()) {
+      var canInput = cStatus === '締め済み';
+      if (!canInput) state.biActualMode = false;
+      btnAct.style.display = 'inline-block';
+      btnAct.disabled = !canInput;
+      btnAct.textContent = !canInput
+        ? 'Input Actuals (Closed only)'
+        : (state.biActualMode ? 'Exit Actuals Mode' : 'Input Actuals');
+    } else {
+      state.biActualMode = false;
+      btnAct.style.display = 'none';
+    }
+    el('biActualSubmitBar').style.display = state.biActualMode ? 'flex' : 'none';
+    el('biBoOnlyCheck').checked = state.biBoOnly;
+
     renderMaterialButtons(el('biMaterials'), state.biMaterial, function (mat) {
       state.biMaterial = mat;
       renderByItem();
@@ -878,8 +971,9 @@
     var mq = state.biModelQuery.trim().toLowerCase();
     var pq = state.biPartQuery.trim().toLowerCase();
 
-    var rows = buildItemSummaryRows().filter(function (r) {
+    var rows = buildItemSummaryRows(state.biContainerId).filter(function (r) {
       if (state.biMaterial !== 'ALL' && r.material !== state.biMaterial) return false;
+      if (state.biBoOnly && r.prevBo >= 0 && r.netDiff >= 0) return false;
       if (bq && r.brand.toLowerCase().indexOf(bq) < 0) return false;
       if (mq && r.model.toLowerCase().indexOf(mq) < 0) return false;
       if (pq && (r.parts + ' ' + r.sku).toLowerCase().indexOf(pq) < 0) return false;
@@ -896,36 +990,43 @@
       return state.biSortDir === 'asc' ? cmp : -cmp;
     });
 
-    var totalBo = 0;
-    var totalUpcoming = 0;
+    var totalPrevBo = 0;
+    var totalCurOrder = 0;
+    var totalShortage = 0;
     rows.forEach(function (r) {
-      if (r.boQty < 0) totalBo += r.boQty;
-      totalUpcoming += r.upcomingReq;
+      if (r.prevBo < 0) totalPrevBo += r.prevBo;
+      totalCurOrder += r.curOrderQty;
+      if (r.netDiff < 0) totalShortage += r.netDiff;
     });
 
     el('biTotals').innerHTML =
       'SKUs: <strong>' + rows.length + '</strong> | ' +
-      'Total Shipped BO: <strong class="neg">' + totalBo + '</strong> | ' +
-      'Upcoming Required: <strong>' + totalUpcoming + '</strong>';
+      'Prev BO: <strong class="neg">' + totalPrevBo + '</strong> | ' +
+      'Container Order: <strong>' + totalCurOrder + '</strong> | ' +
+      'Total Shortage: <strong class="neg">' + totalShortage + '</strong>';
 
     var tbody = el('biTableBody');
     tbody.innerHTML = '';
     if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" class="muted">No items found.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" class="muted">No items found.</td></tr>';
       return;
     }
 
     rows.slice(0, 200).forEach(function (r) {
       var tr = document.createElement('tr');
       tr.style.cursor = 'pointer';
+      var actCell = String(r.curActualQty);
+      if (state.biActualMode) {
+        actCell = r.curActualQty + ' + <input class="bi-act-input" type="number" inputmode="numeric" data-sku="' + esc(r.sku) + '" data-cur="' + r.curActualQty + '" placeholder="0" style="width:62px;padding:4px;" />';
+      }
       tr.innerHTML =
         '<td><strong>' + esc(r.brand) + '</strong> / ' + esc(r.model) + '<br>' + esc(r.parts) + '<div class="sku-tag">' + esc(r.sku) + '</div></td>' +
-        '<td class="num">' + r.orderQty + '</td>' +
-        '<td class="num">' + r.actualQty + '</td>' +
-        '<td class="num">' + r.adjustQty + '</td>' +
-        '<td class="num ' + (r.boQty < 0 ? 'neg' : 'pos') + '">' + r.boQty + '</td>' +
-        '<td class="num">' + r.upcomingReq + '</td>';
-      tr.addEventListener('click', function () {
+        '<td class="num ' + (r.prevBo < 0 ? 'neg' : (r.prevBo > 0 ? 'pos' : '')) + '">' + r.prevBo + '</td>' +
+        '<td class="num">' + r.curOrderQty + '</td>' +
+        '<td class="num">' + actCell + '</td>' +
+        '<td class="num ' + (r.netDiff < 0 ? 'neg' : 'pos') + '">' + r.netDiff + '</td>';
+      tr.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.tagName === 'INPUT') return;
         state.biExpandedSku = state.biExpandedSku === r.sku ? '' : r.sku;
         renderByItem();
       });
@@ -939,7 +1040,7 @@
           : r.containers.map(function (c) {
               return '[' + esc(c.containerId) + ' ' + esc(c.status) + '] Ord:' + c.orderQty + ' / Act:' + c.actualQty + ' / Diff:' + c.diff;
             }).join(' &nbsp;|&nbsp; ');
-        expTr.innerHTML = '<td colspan="6" style="font-size:12px;">' + det + '</td>';
+        expTr.innerHTML = '<td colspan="5" style="font-size:12px;">' + det + ' (Adj:' + r.adjustQty + ')</td>';
         tbody.appendChild(expTr);
       }
     });
@@ -1353,6 +1454,20 @@
     el('btnCreateContainer').addEventListener('click', function () { handleContainerAdmin('create'); });
 
     // By Item
+    el('biContainerSelect').addEventListener('change', function (e) {
+      state.biContainerId = e.target.value;
+      state.biActualMode = false;
+      renderByItem();
+    });
+    el('btnBiToggleActualMode').addEventListener('click', function () {
+      state.biActualMode = !state.biActualMode;
+      renderByItem();
+    });
+    el('btnBiSubmitActuals').addEventListener('click', function () { submitByItemActualsBatch(false); });
+    el('biBoOnlyCheck').addEventListener('change', function (e) {
+      state.biBoOnly = Boolean(e.target.checked);
+      renderByItem();
+    });
     el('biBrandQuery').addEventListener('input', function (e) { state.biBrandQuery = e.target.value; renderByItem(); });
     el('biModelQuery').addEventListener('input', function (e) { state.biModelQuery = e.target.value; renderByItem(); });
     el('biPartQuery').addEventListener('input', function (e) { state.biPartQuery = e.target.value; renderByItem(); });
